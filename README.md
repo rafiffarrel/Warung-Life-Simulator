@@ -1,0 +1,106 @@
+# Warung Kampung
+
+A cozy life-and-shop simulator for the web, set in a small village in West Java.
+You play **Pak Darmo**, a widowed father who runs a tiny roadside warung. His son **Raka** has just been accepted to university in Bandung. Keep the shop running, serve your neighbours, pay every semester of tuition until Raka graduates, and one day buy the kiosk outright.
+
+All in-game text is in Bahasa Indonesia. The game runs in the browser, works offline as an installable PWA, and generates every model, sound and icon in code.
+
+> **Status:** in development. Milestone **M0 (scaffold)** is done: the project builds and renders an empty 3D scene. See [`docs/PLAN.md`](docs/PLAN.md) for the roadmap.
+
+## Screenshots
+
+Screenshots are added once the village is playable. Planned captures:
+
+1. The village at golden hour, with Pak Darmo walking past the rice fields toward the warung.
+2. The counter view mid-checkout: the speech bubble order, the kresek bag and the change tray.
+3. The in-game phone open on the Buku Kas app, showing the weekly bar chart.
+4. The end-of-day report after a good day.
+
+## How to play
+
+- **Morning:** open the phone, order stock in the _Belanja_ app, and stock the boxes the courier drops off.
+- **Day:** open the shutter and tap _Jaga Warung_. Drag what each customer asks for into the kresek, then give exact change (or use QRIS, or write it in the debt book).
+- **Evening:** close up, walk the village, chat with residents, take side jobs, go fishing, eat and rest.
+- **Night:** sleep to see the day report. Tuition is due every 28 days.
+
+## Controls
+
+| Action                                     | Mobile                         | Desktop                      |
+| ------------------------------------------ | ------------------------------ | ---------------------------- |
+| Move                                       | Virtual joystick (bottom-left) | `W` `A` `S` `D` / arrow keys |
+| Interact (talk, Jaga Warung, fish, sleep…) | Context button (bottom-right)  | `E`                          |
+| Phone                                      | Phone button (top-right)       | `P`                          |
+| Pause                                      | Pause button                   | `Esc`                        |
+| Serve at the counter                       | Drag and drop                  | Mouse drag                   |
+
+## Local development
+
+Requires **Node 22** (see `.nvmrc`).
+
+```bash
+nvm use
+```
+
+```bash
+npm install
+```
+
+```bash
+npm run dev
+```
+
+| Script              | What it does                       |
+| ------------------- | ---------------------------------- |
+| `npm run dev`       | Start the Vite dev server          |
+| `npm run build`     | Production build into `dist/`      |
+| `npm run preview`   | Serve the production build locally |
+| `npm run typecheck` | TypeScript, strict, no emit        |
+| `npm run lint`      | ESLint with zero warnings allowed  |
+| `npm run test`      | Run the Vitest suite once          |
+| `npm run format`    | Format everything with Prettier    |
+
+## Tests
+
+```bash
+npm run test
+```
+
+Game rules live in `src/sim/` as pure TypeScript with no React or Three imports, so they're tested headlessly with Vitest. UI tests opt into jsdom per file. Lint rules keep the simulation deterministic: no `Math.random`, `Date` or browser globals inside `src/sim/`.
+
+## Deploy to Vercel
+
+1. Push the repository to GitHub.
+2. On vercel.com choose **Add New → Project → Import Git Repository** and pick this repo.
+3. The framework preset is **Vite**. `vercel.json` already sets the build command, output directory, SPA rewrites and long-term caching for `/assets`.
+4. Deploy. Pull requests get preview deployments automatically.
+
+## Project structure
+
+```
+src/
+  config/   every tunable number (game.ts)
+  i18n/     Bahasa Indonesia dictionary + typed t()
+  sim/      pure deterministic simulation (rules, systems, rng)
+  content/  data: items, upgrades, NPCs, missions, events, story
+  save/     versioned saves and the Kode Warung backup codec
+  store/    zustand stores bridging sim ↔ UI
+  world/    React Three Fiber scene: village, characters, lighting
+  ui/       HUD, counter view, phone apps, screens, minigames
+  audio/    procedural Web Audio sound and music
+docs/       SPEC, PLAN, DECISIONS, BACKLOG
+```
+
+## Documentation
+
+- [`docs/SPEC.md`](docs/SPEC.md): the original design brief
+- [`docs/PLAN.md`](docs/PLAN.md): architecture, schemas and milestones
+- [`docs/DECISIONS.md`](docs/DECISIONS.md): decisions taken along the way
+- [`docs/BACKLOG.md`](docs/BACKLOG.md): ideas out of the current scope
+
+## License
+
+[MIT](LICENSE)
+
+---
+
+Inspired by the genre of Indonesian warung simulators. All names, characters, code, and visuals are original.
