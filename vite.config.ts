@@ -82,6 +82,8 @@ export default defineConfig({
   test: {
     include: ['src/**/*.test.{ts,tsx}', 'tools/**/*.test.ts'],
     environment: 'node',
+    // Seeded simulations play 70k+ ticks per run; with coverage on a shared CI runner one case takes ~7.5 s.
+    testTimeout: 30_000,
     restoreMocks: true,
     coverage: {
       provider: 'v8',
