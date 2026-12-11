@@ -7,6 +7,7 @@ import type { MissionId, Perk } from '../content/missions';
 import type { ActivityId, NpcId, ScheduleSpot } from '../content/npcs';
 import type { CosmeticId } from '../content/rewards';
 import type { SideJobId } from '../content/sideJobs';
+import type { TutorialStep } from '../content/tutorial';
 import type { BeatId, MessageId, Sender, Tone, Variant } from '../content/story';
 import type { UpgradeId } from '../content/upgrades';
 import { HOME_FACING, HOME_SPAWN } from '../content/village';
@@ -539,6 +540,18 @@ export interface AduLarisState {
   readonly titles: readonly number[];
 }
 
+/** The guided first day: the step being taught, or how it ended. */
+export type TutorialState =
+  | {
+      readonly status: 'active';
+      readonly step: TutorialStep;
+      /** Counts for the current step start here. */
+      readonly since: Since;
+      /** Day the current step started on. */
+      readonly day: DayIndex;
+    }
+  | { readonly status: 'done' | 'skipped' };
+
 export interface GameState {
   readonly v: 1;
   readonly seed: number;
@@ -570,6 +583,7 @@ export interface GameState {
   readonly missions: MissionsState;
   readonly rewards: RewardsState;
   readonly aduLaris: AduLarisState;
+  readonly tutorial: TutorialState;
   /** Eight semesters paid and the kiosk owned (D-24); play goes on afterwards. */
   readonly won: boolean;
 }
@@ -723,6 +737,12 @@ export function createInitialState(seed: number): GameState {
     },
     rewards: { lastClaim: null, streak: 0 },
     aduLaris: { last: null, week: 0, weekBest: 0, titles: [] },
+    tutorial: {
+      status: 'active',
+      step: 'order',
+      since: { at: dayStartTime(1), base: emptyTotals() },
+      day: 1,
+    },
     won: false,
   };
 }

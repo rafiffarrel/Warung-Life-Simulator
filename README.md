@@ -5,7 +5,7 @@ You play **Pak Darmo**, a widowed father who runs a tiny roadside warung. His so
 
 All in-game text is in Bahasa Indonesia. The game runs in the browser, works offline as an installable PWA, and generates every model, sound and icon in code.
 
-> **Status:** in development. Milestones **M0–M6** are done: the village, the shop loop, village life, progression with Raka's story, and village events with side content are playable. See [`docs/PLAN.md`](docs/PLAN.md) for the roadmap.
+> **Status:** in development. Milestones **M0–M7** are done: the village, the shop loop, village life, progression with Raka's story, village events with side content, plus saves, settings, sound, music and a first-day tutorial are playable. See [`docs/PLAN.md`](docs/PLAN.md) for the roadmap.
 
 ## Screenshots
 
@@ -18,6 +18,7 @@ Screenshots are added once the village is playable. Planned captures:
 
 ## How to play
 
+- **Start:** _Main Baru_ on the title screen starts day 1 with a short guide card (top-left) that walks through the first day; skip it any time. _Lanjutkan_ picks up the newest save.
 - **Morning:** open the phone, order stock in the _Belanja_ app, and stock the boxes the courier drops off.
 - **Day:** open the shutter and tap _Jaga Warung_. Drag what each customer asks for into the kresek, then give exact change (or use QRIS, or write it in the debt book).
 - **Evening:** close up, walk the village, chat with residents, take side jobs, go fishing, eat and rest.
@@ -26,6 +27,7 @@ Screenshots are added once the village is playable. Planned captures:
 - **Bills:** rent is due every week. Pay it at Haji Rohman's house or, once you have QRIS, in the _Tagihan_ app. Put spare money in the celengan on the table at home; it pays UKT first. If a UKT is still unpaid three days after its due day, the koperasi covers it as a loan with weekly interest.
 - **Story and missions:** Raka writes to the _Pesan_ app, and a short scene plays after each semester is paid. Residents offer side stories when you chat; the _Misi_ app lists them with the daily tasks, and _Peta_ draws the path to any goal.
 - **Village events:** Jumatan, pengajian, kerja bakti, the 17 Agustus lomba, Ramadan and Lebaran follow the calendar; join them at the masjid or lapangan for reputation and friends. Floods, power cuts, price rises, big group orders and thieves come at random. _Misi › Acara_ lists what's coming.
+- **Saving:** the game saves itself to the auto slot (end of day, big purchases, every minute, and when you leave the tab). Save to one of three slots from the pause menu, and copy a _Kode Warung_ in _Pengaturan_ to back up or move your warung to another device.
 - **Side content:** fish at the pond dock and grill or sell the catch, help residents with three side jobs (each a small mini-game), check in daily in the _Hadiah_ app, and race three rival warungs in the one-minute _Adu Laris_ sprint.
 
 ## Controls
@@ -43,7 +45,7 @@ Screenshots are added once the village is playable. Planned captures:
 | Use the celengan, pay rent at Haji Rohman's             | Context button near the jar or his door                 | `E`                                              |
 | Type a pulsa or token number                            | On-screen keypad, then _Kirim_                          | Click the keypad                                 |
 | Close a menu, leave the counter                         | ✕ button, _Keluar_                                      | `Esc`                                            |
-| Pause                                                   | Pause button                                            | `Esc`                                            |
+| Pause (save, settings, back to the title)               | Pause button (top-right)                                | `Esc`                                            |
 | Bag an item at the counter                              | Tap, long-press for a quantity, or drag into the kresek | Click or drag; `Enter`/`Space` on a focused item |
 | Hand over the kresek (_Selesai_)                        | _Selesai_ button                                        | `Enter`                                          |
 

@@ -9,6 +9,7 @@ import {
   CartIcon,
   ChatIcon,
   FlagIcon,
+  GearIcon,
   GiftIcon,
   HammerIcon,
   LedgerIcon,
@@ -22,6 +23,7 @@ import { BukuKas } from './BukuKas';
 import { BukuUtang } from './BukuUtang';
 import { Hadiah, useRewardWaiting } from './Hadiah';
 import { Misi } from './Misi';
+import { Pengaturan } from './Pengaturan';
 import { Pesan } from './Pesan';
 import { Peta } from './Peta';
 import { Renovasi } from './Renovasi';
@@ -40,6 +42,7 @@ const APPS: readonly { id: AppId; icon: JSX.Element; tint: string }[] = [
   { id: 'peta', icon: <MapIcon size={40} />, tint: 'bg-cream-dark' },
   { id: 'hadiah', icon: <GiftIcon size={40} />, tint: 'bg-terracotta-light' },
   { id: 'aduLaris', icon: <TrophyIcon size={40} />, tint: 'bg-paddy-light' },
+  { id: 'pengaturan', icon: <GearIcon size={40} />, tint: 'bg-cream-dark' },
 ];
 
 /** Messages not opened yet. */
@@ -124,9 +127,10 @@ const SCREENS: Readonly<Record<AppId, () => JSX.Element>> = {
   peta: Peta,
   hadiah: Hadiah,
   aduLaris: AduLaris,
+  pengaturan: Pengaturan,
 };
 
-/** Pak Darmo's phone: shopping, books, renovations, bills, messages, missions, the map, rewards and Adu Laris. */
+/** Pak Darmo's phone: shopping, books, renovations, bills, messages, missions, the map, rewards, Adu Laris and settings. */
 export function Phone(): JSX.Element | null {
   const overlay = useUiStore((s) => s.overlay);
   const app = useUiStore((s) => s.phoneApp);

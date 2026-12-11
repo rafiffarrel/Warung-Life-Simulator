@@ -82,3 +82,14 @@ export function localDateString(date: Date): string {
   const pad = (n: number): string => String(n).padStart(2, '0');
   return `${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(date.getDate())}`;
 }
+
+const SAVED_AT = new Intl.DateTimeFormat('id-ID', { dateStyle: 'medium', timeStyle: 'short' });
+
+/** When a save was written, in local time, e.g. `5 Agu 2026, 14.30`. */
+export const formatSavedAt = (iso: string): string => SAVED_AT.format(new Date(iso));
+
+/** "Hari ke-5 · Rp 900.000" for a save in a slot or a Kode Warung. */
+export const saveSummaryText = (summary: {
+  readonly day: number;
+  readonly money: number;
+}): string => t('saves.summary', { day: summary.day, money: formatRupiah(summary.money) });

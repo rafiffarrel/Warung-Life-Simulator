@@ -601,8 +601,6 @@ export const CAMERA = {
 } as const;
 
 export const RENDER = {
-  /** Device-pixel-ratio range handed to the canvas (High quality preset). */
-  dpr: [1, 1.75] as [number, number],
   shadowMapSize: 1024,
   /** Half-size of the sun's shadow frustum around the player, in metres. */
   shadowRange: 28,
@@ -740,4 +738,66 @@ export const UI = {
   toastMs: 3500,
   /** Most toasts shown at once; older ones drop off. */
   maxToasts: 3,
+} as const;
+
+/** The guided first day (brief §10). */
+export const TUTORIAL = {
+  /** Customers to serve in the serving step. */
+  serve: 3,
+} as const;
+
+/** Autosave timing and Kode Warung limits (brief §9). */
+export const SAVE = {
+  /** Real milliseconds between timed autosaves. */
+  intervalMs: 60_000,
+  /** Largest unpacked Kode Warung accepted, in bytes. */
+  maxCodeBytes: 16 * 1024 * 1024,
+} as const;
+
+/** A graphics preset in Settings. */
+export interface QualityPreset {
+  /** Device-pixel-ratio range handed to the canvas. */
+  readonly dpr: readonly [number, number];
+  readonly shadows: boolean;
+  /** Share of the rain streaks drawn. */
+  readonly particles: number;
+}
+
+/** Graphics presets: Rendah, Sedang, Tinggi. */
+export const QUALITY = {
+  low: { dpr: [1, 1], shadows: false, particles: 0.35 },
+  medium: { dpr: [1, 1.5], shadows: true, particles: 0.7 },
+  high: { dpr: [1, 1.75], shadows: true, particles: 1 },
+} as const satisfies Readonly<Record<string, QualityPreset>>;
+
+/** Characters per second revealed for each text speed; the fast speed shows lines at once. */
+export const TEXT_SPEED = {
+  slow: 28,
+  normal: 60,
+  fast: Number.POSITIVE_INFINITY,
+} as const;
+
+/** Procedural sound (brief §11). Volumes are 0..1. */
+export const AUDIO = {
+  defaults: { master: 0.8, music: 0.5, sfx: 0.8 },
+  /** Rain loop gain for each weather. */
+  rain: { cerah: 0, berawan: 0, hujan: 0.22, hujanDeras: 0.45 },
+  /** Game minutes when the masjid bedug sounds (D-12): Subuh, Dzuhur, Ashar, Maghrib, Isya. */
+  prayerMinutes: [4 * 60 + 40, 12 * 60, 15 * 60 + 15, 18 * 60, 19 * 60 + 10],
+  /** The rooster crows at dawn. */
+  roosterMinute: 5 * 60 + 20,
+} as const;
+
+/** The degung-style background loop. */
+export const MUSIC = {
+  bpm: 72,
+  /** Beats in one gong cycle. */
+  beatsPerCycle: 16,
+  /** How far ahead notes are scheduled, in seconds, and how often the scheduler wakes, in ms. */
+  lookahead: 0.25,
+  wakeMs: 60,
+  /** Evening and night play a slower, softer variation. */
+  nightFromMinute: 19 * 60,
+  nightToMinute: 5 * 60,
+  nightTempo: 0.82,
 } as const;

@@ -8,6 +8,17 @@ import { misi, missions, peta } from './id/missions';
 import { dialogue, npcs } from './id/npcs';
 import { celengan, landlord, level, renovasi, tagihan, tasks, upgrades } from './id/progress';
 import { story } from './id/story';
+import {
+  credits,
+  errorScreen,
+  pause,
+  saves,
+  settings,
+  systemToasts,
+  title,
+  tutorial,
+  warungCode,
+} from './id/system';
 
 export const id = {
   hud: {
@@ -79,6 +90,14 @@ export const id = {
   jobs,
   hadiah,
   aduLaris,
+  title,
+  pause,
+  saves,
+  settings,
+  warungCode,
+  credits,
+  tutorial,
+  errorScreen,
   action: {
     bed: 'Tidur',
     counter: 'Jaga Warung',
@@ -106,6 +125,8 @@ export const id = {
     perPack: '{price}/pak',
     units: '{n} biji',
     slots: '{n} slot',
+    yes: 'Ya',
+    cancel: 'Batal',
   },
   phone: {
     title: 'HP Pak Darmo',
@@ -120,6 +141,7 @@ export const id = {
       peta: 'Peta',
       hadiah: 'Hadiah',
       aduLaris: 'Adu Laris',
+      pengaturan: 'Pengaturan',
     },
     badgeReward: 'Hadiah hari ini belum diambil',
     badgeUnread: '{n} belum dibaca',
@@ -364,6 +386,7 @@ export const id = {
   },
   toast: {
     ...eventToasts,
+    ...systemToasts,
     broke: 'Uangnya belum cukup, Pak.',
     sleepTooEarly: 'Belum ngantuk, Pak. Tidurnya nanti malam saja, ya.',
     dozedOff: 'Pak Darmo ketiduran di luar… Besok jangan begadang, ya.',

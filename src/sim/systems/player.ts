@@ -1,6 +1,6 @@
 import { WORLD } from '../../config/game';
 import { HOME_FACING, HOME_SPAWN } from '../../content/village';
-import type { SimResult } from '../events';
+import { refuse, toast, type SimResult } from '../events';
 import type { GameState, Vec2 } from '../state';
 
 const clamp = (value: number, limit: number): number => Math.min(limit, Math.max(-limit, value));
@@ -36,4 +36,10 @@ export function teleportHome(state: GameState): GameState {
       teleportSeq: state.player.teleportSeq + 1,
     },
   };
+}
+
+/** Settings rescue for a stuck Pak Darmo: back home, but only while he is free to walk. */
+export function rescuePlayer(state: GameState): SimResult {
+  if (state.player.activity !== 'free') return refuse(state, 'toast.rescue.busy');
+  return { state: teleportHome(state), events: [toast('toast.rescue.done', 'good')] };
 }

@@ -22,6 +22,8 @@ export type Action =
   | { readonly type: 'player/buyMeal' }
   | { readonly type: 'player/rest' }
   | { readonly type: 'player/wake' }
+  /** Settings: teleports a stuck Pak Darmo home. */
+  | { readonly type: 'player/rescue' }
   // village
   | { readonly type: 'cat/pet' }
   | { readonly type: 'npc/talk'; readonly npcId: NpcId }
@@ -78,4 +80,6 @@ export type Action =
   | { readonly type: 'player/outfit'; readonly outfit: CosmeticId | null }
   /** The UI passes the real date, `YYYY-MM-DD` (D-14). */
   | { readonly type: 'reward/claim'; readonly realDate: string }
-  | { readonly type: 'aduLaris/finish'; readonly served: number; readonly avgStars: number };
+  | { readonly type: 'aduLaris/finish'; readonly served: number; readonly avgStars: number }
+  // tutorial
+  | { readonly type: 'tutorial/skip' };

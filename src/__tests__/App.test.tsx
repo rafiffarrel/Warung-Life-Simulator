@@ -4,6 +4,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { App } from '../App';
 import { createInitialState } from '../sim/state';
 import { useGameStore } from '../store/gameStore';
+import { useUiStore } from '../store/uiStore';
 
 vi.mock('../world/Scene', () => ({
   Scene: () => <div data-testid="scene" />,
@@ -11,6 +12,7 @@ vi.mock('../world/Scene', () => ({
 
 beforeEach(() => {
   useGameStore.setState({ sim: createInitialState(1), pauseReasons: [] });
+  useUiStore.setState({ screen: 'game' });
 });
 
 afterEach(cleanup);

@@ -1,6 +1,7 @@
 import { Canvas } from '@react-three/fiber';
 import type { JSX } from 'react';
-import { CAMERA, RENDER } from '../config/game';
+import { CAMERA, QUALITY } from '../config/game';
+import { useSettingsStore } from '../store/settingsStore';
 import { useUiStore } from '../store/uiStore';
 import { CameraRig } from './CameraRig';
 import { Cat } from './Cat';
@@ -20,14 +21,18 @@ import { FloodWater, Rain } from './WeatherFx';
 /**
  * The 3D view. Children run their per-frame work in this order: sim tick,
  * player movement, camera, lights, then the village's cut-away update.
+ * A new graphics preset rebuilds the canvas so shadows switch cleanly.
  */
 export function Scene(): JSX.Element {
   const debug = useUiStore((s) => s.debug);
+  const graphics = useSettingsStore((s) => s.settings.graphics);
+  const quality = QUALITY[graphics];
   return (
     <Canvas
+      key={graphics}
       className="absolute inset-0"
-      dpr={RENDER.dpr}
-      shadows
+      dpr={[...quality.dpr]}
+      shadows={quality.shadows}
       flat
       camera={{ fov: CAMERA.fov, near: CAMERA.near, far: CAMERA.far }}
     >

@@ -29,7 +29,7 @@ import { castLine, eatFish, resolveCatch, sellFish, stopFishing } from './system
 import { placeOrder } from './systems/market';
 import { deliverForMission, offerMissions } from './systems/missions';
 import { buyMeal, eatFromStock, startRest, stopRest } from './systems/needs';
-import { setPlayerPosition } from './systems/player';
+import { rescuePlayer, setPlayerPosition } from './systems/player';
 import { setPrice } from './systems/pricing';
 import { buyKiosk, buyUpgrade, levelUp } from './systems/progression';
 import {
@@ -43,6 +43,7 @@ import {
 import { finishSideJob } from './systems/sideJobs';
 import { chooseReply, giveGift, talkTo } from './systems/social';
 import { finishScene, readMessage } from './systems/story';
+import { skipTutorial } from './systems/tutorial';
 import { joinEvent, liftGoods } from './systems/worldEvents';
 
 /** Validates and applies one player action. Invalid actions leave the state unchanged. */
@@ -60,6 +61,8 @@ export function applyAction(state: GameState, action: Action): SimResult {
       return startRest(state);
     case 'player/wake':
       return stopRest(state);
+    case 'player/rescue':
+      return rescuePlayer(state);
     case 'cat/pet':
       return petCat(state);
     case 'npc/talk': {
@@ -158,5 +161,7 @@ export function applyAction(state: GameState, action: Action): SimResult {
       return claimReward(state, action.realDate);
     case 'aduLaris/finish':
       return finishAduLaris(state, action.served, action.avgStars);
+    case 'tutorial/skip':
+      return skipTutorial(state);
   }
 }

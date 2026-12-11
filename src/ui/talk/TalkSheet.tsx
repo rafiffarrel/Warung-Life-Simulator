@@ -12,6 +12,7 @@ import { spareUnits } from '../../sim/systems/needs';
 import { useGameStore } from '../../store/gameStore';
 import { useUiStore, type TalkView } from '../../store/uiStore';
 import { ItemIcon } from '../components/ItemIcon';
+import { Typewriter } from '../components/Typewriter';
 import { Sheet } from '../components/Sheet';
 import { formatRupiah, itemName, missionTitle, npcName } from '../format';
 import { taskLabel } from '../progress/taskText';
@@ -98,7 +99,11 @@ function Lines({ talk }: { readonly talk: TalkView }): JSX.Element {
               : 'ml-auto rounded-br-sm bg-teal text-cream'
           }`}
         >
-          {t(line.key)}
+          {line.from === 'npc' && i === talk.lines.length - 1 ? (
+            <Typewriter text={t(line.key)} />
+          ) : (
+            t(line.key)
+          )}
         </li>
       ))}
     </ol>

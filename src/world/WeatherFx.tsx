@@ -9,9 +9,10 @@ import {
   type InstancedMesh,
   type Mesh,
 } from 'three';
-import { WEATHER_FX, WORLD } from '../config/game';
+import { QUALITY, WEATHER_FX, WORLD } from '../config/game';
 import { createRng } from '../sim/rng';
 import { useGameStore } from '../store/gameStore';
+import { useSettingsStore } from '../store/settingsStore';
 import { playerView } from './playerView';
 import { fallen, floodLevel, rainCount } from './weatherFx';
 
@@ -66,7 +67,11 @@ export function Rain(): JSX.Element {
   useFrame((_, delta) => {
     const m = mesh.current;
     if (!m) return;
-    const count = rainCount(useGameStore.getState().sim.world.weather.current);
+    const { graphics } = useSettingsStore.getState().settings;
+    const count = rainCount(
+      useGameStore.getState().sim.world.weather.current,
+      QUALITY[graphics].particles,
+    );
     m.count = count;
     m.visible = count > 0;
     if (count === 0) return;

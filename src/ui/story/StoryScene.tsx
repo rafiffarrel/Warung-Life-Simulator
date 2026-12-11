@@ -3,6 +3,7 @@ import { BEATS, type BeatId, type Variant } from '../../content/story';
 import { t } from '../../i18n';
 import { useGameStore } from '../../store/gameStore';
 import { useUiStore } from '../../store/uiStore';
+import { Typewriter } from '../components/Typewriter';
 import { Scenery } from './Scenery';
 import { storyView } from './storyView';
 
@@ -40,7 +41,7 @@ function Beat({
             <p
               className={`text-base leading-relaxed ${line.speaker === 'narrator' ? 'italic text-ink-soft' : 'font-semibold'}`}
             >
-              {t(line.key)}
+              <Typewriter text={t(line.key)} />
             </p>
           </div>
         )}

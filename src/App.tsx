@@ -4,6 +4,9 @@ import { useUiStore } from './store/uiStore';
 import { CounterView } from './ui/counter/CounterView';
 import { FishingOverlay } from './ui/fishing/FishingOverlay';
 import { FoodSheet } from './ui/food/FoodSheet';
+import { ErrorBoundary } from './ui/ErrorBoundary';
+import { useAudio } from './ui/hooks/useAudio';
+import { useAutosave } from './ui/hooks/useAutosave';
 import { useDayReport } from './ui/hooks/useDayReport';
 import { useKeyboard } from './ui/hooks/useKeyboard';
 import { usePauseForMenus } from './ui/hooks/usePauseForMenus';
@@ -26,6 +29,8 @@ import { PriceEditor } from './ui/prices/PriceEditor';
 import { LevelSheet } from './ui/progress/LevelSheet';
 import { LevelUp, useLevelUp } from './ui/progress/LevelUp';
 import { DayReport } from './ui/report/DayReport';
+import { PauseMenu } from './ui/screens/PauseMenu';
+import { Title } from './ui/screens/Title';
 import { StoryScene } from './ui/story/StoryScene';
 import { storyView } from './ui/story/storyView';
 import { TalkSheet } from './ui/talk/TalkSheet';
@@ -39,13 +44,15 @@ function useFreeRoam(): boolean {
   return free && clear && !story;
 }
 
-export function App(): JSX.Element {
+/** The village with its HUD and every in-game sheet. */
+function Game(): JSX.Element {
   usePauseWhenHidden();
   usePauseForMenus();
   useDayReport();
   useTalk();
   useKeyboard();
   useLevelUp();
+  useAutosave();
   const roam = useFreeRoam();
   return (
     <div className="relative h-full w-full overflow-hidden bg-cream">
@@ -71,7 +78,15 @@ export function App(): JSX.Element {
       <DayReport />
       <LevelUp />
       <StoryScene />
+      <PauseMenu />
       <DevOverlay />
     </div>
   );
+}
+
+/** The title screen or a game, with sound throughout and a safety net for crashes. */
+export function App(): JSX.Element {
+  useAudio();
+  const screen = useUiStore((s) => s.screen);
+  return <ErrorBoundary>{screen === 'title' ? <Title /> : <Game />}</ErrorBoundary>;
 }

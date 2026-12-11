@@ -188,8 +188,7 @@ export const story = {
     },
     s6a: {
       warm: 'Pak, judul skripsi Raka diterima: "Pencatatan Keuangan Warung Kecil di Desa". Hehe, sumbernya Bapak.',
-      worried:
-        'Pak, skripsi Raka mulai. Raka janji cepat lulus biar Bapak nggak keluar uang lagi.',
+      worried: 'Pak, skripsi Raka mulai. Raka janji cepat lulus biar Bapak nggak keluar uang lagi.',
     },
     s6b: {
       text: 'Ini meja Raka di perpustakaan. Raka di sini sampai tutup tiap malam.',

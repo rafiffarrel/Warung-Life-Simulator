@@ -13,6 +13,7 @@ import { fainted, updateNeeds } from './systems/needs';
 import { updateNpcs } from './systems/npcSchedule';
 import { noteLevelReady } from './systems/progression';
 import { updateDust } from './systems/shop';
+import { updateTutorial } from './systems/tutorial';
 import { updateWeather } from './systems/weather';
 import { updateWorldEvents } from './systems/worldEvents';
 import { GAME_SEC_PER_TICK } from './time';
@@ -66,6 +67,7 @@ export function tick(state: GameState, step: TickStep): SimResult {
     (s) => updateCheckout(s, step.realDt),
     updateMissions,
     noteLevelReady,
+    updateTutorial,
   );
   return { state: world.state, events: [...worn.events, ...world.events] };
 }

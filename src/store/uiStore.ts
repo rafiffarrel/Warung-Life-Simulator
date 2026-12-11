@@ -16,10 +16,14 @@ export type PhoneApp =
   | 'misi'
   | 'peta'
   | 'hadiah'
-  | 'aduLaris';
+  | 'aduLaris'
+  | 'pengaturan';
 /** Sheets opened from the world or the HUD rather than the phone. */
 export type SheetId = 'jar' | 'landlord' | 'level';
-export type Overlay = 'none' | 'phone' | 'prices' | 'talk' | 'food' | 'sideJob' | SheetId;
+export type Overlay = 'none' | 'phone' | 'prices' | 'talk' | 'food' | 'sideJob' | 'pause' | SheetId;
+
+/** The title screen, or the village. */
+export type Screen = 'title' | 'game';
 
 /** What the map marks and draws a path to: a resident (who moves) or a fixed spot. */
 export type MapTarget =
@@ -47,6 +51,7 @@ export interface TalkView {
 
 /** Interface-only state that the simulation never sees. */
 export interface UiStore {
+  readonly screen: Screen;
   /** Focus id of what the player is standing next to: a place id, `npc:<id>` or `cat`. */
   readonly focus: string | null;
   /** Developer overlay (draw calls, fps, position) visible. */
@@ -62,6 +67,10 @@ export interface UiStore {
   readonly tracking: MapTarget | null;
   /** The side job whose mini-game sheet is open. */
   readonly sideJob: SideJobId | null;
+  readonly setScreen: (screen: Screen) => void;
+  /** Closes everything game-related, for a new or loaded game. */
+  readonly resetUi: () => void;
+  readonly openPause: () => void;
   readonly setFocus: (focus: string | null) => void;
   readonly toggleDebug: () => void;
   readonly openPhone: (app?: PhoneApp) => void;
@@ -89,9 +98,8 @@ export function debugAllowed(
 const startsInDebug = (): boolean =>
   typeof window !== 'undefined' && new URLSearchParams(window.location.search).has('debug');
 
-export const useUiStore = create<UiStore>()((set) => ({
+const GAME_UI = {
   focus: null,
-  debug: startsInDebug(),
   overlay: 'none',
   phoneApp: 'home',
   talk: null,
@@ -99,6 +107,15 @@ export const useUiStore = create<UiStore>()((set) => ({
   levelUp: null,
   tracking: null,
   sideJob: null,
+} as const satisfies Partial<UiStore>;
+
+export const useUiStore = create<UiStore>()((set) => ({
+  ...GAME_UI,
+  screen: 'title',
+  debug: startsInDebug(),
+  setScreen: (screen) => set({ screen }),
+  resetUi: () => set(GAME_UI),
+  openPause: () => set({ overlay: 'pause', talk: null }),
   setFocus: (focus) => set((s) => (s.focus === focus ? s : { focus })),
   toggleDebug: () => set((s) => ({ debug: !s.debug })),
   openPhone: (app = 'home') => set({ overlay: 'phone', phoneApp: app, talk: null }),

@@ -2,8 +2,9 @@ import { FLOOD, WEATHER_FX } from '../config/game';
 import type { FloodState, GameSec, Weather } from '../sim/state';
 import { SECONDS_PER_MINUTE } from '../sim/time';
 
-/** Rain streaks to draw for the weather. */
-export const rainCount = (weather: Weather): number => WEATHER_FX.rain[weather];
+/** Rain streaks to draw for the weather, scaled by the graphics preset's particle share. */
+export const rainCount = (weather: Weather, share = 1): number =>
+  Math.round(WEATHER_FX.rain[weather] * share);
 
 /**
  * Where the flood water should be: rising from the ground when the warning

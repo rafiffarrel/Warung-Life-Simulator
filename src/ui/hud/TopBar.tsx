@@ -4,12 +4,13 @@ import { walletTotal } from '../../sim/money';
 import { calendarOf } from '../../sim/time';
 import { useGameStore } from '../../store/gameStore';
 import { useUiStore } from '../../store/uiStore';
-import { CoinIcon, PhoneIcon, StarIcon } from '../components/Icons';
+import { CoinIcon, PauseIcon, PhoneIcon, StarIcon } from '../components/Icons';
 import { formatRupiah } from '../format';
 import { unreadCount } from '../phone/Phone';
 import { Clock } from './Clock';
 import { EventChips } from './EventBanner';
 import { NeedsBars } from './NeedsBars';
+import { TutorialCard } from './TutorialCard';
 
 function MoneyChip(): JSX.Element {
   const money = useGameStore((s) => walletTotal(s.sim.wallet));
@@ -75,6 +76,7 @@ export function TopBar(): JSX.Element {
   const boxes = useGameStore((s) => s.sim.boxes.length);
   const unread = useGameStore((s) => unreadCount(s.sim));
   const openPhone = useUiStore((s) => s.openPhone);
+  const openPause = useUiStore((s) => s.openPause);
   const date = calendarOf(day);
   return (
     <header className="pointer-events-none absolute inset-x-0 top-0 flex items-start justify-between gap-2 p-3 pt-[max(0.75rem,env(safe-area-inset-top))]">
@@ -94,35 +96,47 @@ export function TopBar(): JSX.Element {
           <LevelChip />
         </div>
         <NeedsBars />
+        <TutorialCard />
       </div>
       <div className="flex flex-col items-end gap-2">
         <Clock />
         <StatusChips />
-        <button
-          type="button"
-          onClick={() => openPhone()}
-          className="pointer-events-auto relative flex h-12 w-12 items-center justify-center rounded-full border-2 border-cream bg-teal shadow-lg transition-transform active:scale-95"
-          aria-label={t('hud.phone')}
-          title={t('hud.phone')}
-        >
-          <PhoneIcon />
-          {boxes > 0 && (
-            <span
-              className="absolute -right-1 -top-1 flex h-5 min-w-5 items-center justify-center rounded-full bg-terracotta px-1 text-xs font-bold text-cream"
-              aria-label={t('phone.badgeBoxes')}
-            >
-              {boxes}
-            </span>
-          )}
-          {unread > 0 && (
-            <span
-              className="absolute -left-1 -top-1 flex h-5 min-w-5 items-center justify-center rounded-full bg-sun px-1 text-xs font-bold text-ink"
-              aria-label={t('phone.badgeUnread', { n: unread })}
-            >
-              {unread}
-            </span>
-          )}
-        </button>
+        <div className="flex items-center gap-2">
+          <button
+            type="button"
+            onClick={openPause}
+            className="pointer-events-auto flex h-11 w-11 items-center justify-center rounded-full border-2 border-cream bg-ink-soft shadow-md transition-transform active:scale-95"
+            aria-label={t('pause.button')}
+            title={t('pause.button')}
+          >
+            <PauseIcon />
+          </button>
+          <button
+            type="button"
+            onClick={() => openPhone()}
+            className="pointer-events-auto relative flex h-12 w-12 items-center justify-center rounded-full border-2 border-cream bg-teal shadow-lg transition-transform active:scale-95"
+            aria-label={t('hud.phone')}
+            title={t('hud.phone')}
+          >
+            <PhoneIcon />
+            {boxes > 0 && (
+              <span
+                className="absolute -right-1 -top-1 flex h-5 min-w-5 items-center justify-center rounded-full bg-terracotta px-1 text-xs font-bold text-cream"
+                aria-label={t('phone.badgeBoxes')}
+              >
+                {boxes}
+              </span>
+            )}
+            {unread > 0 && (
+              <span
+                className="absolute -left-1 -top-1 flex h-5 min-w-5 items-center justify-center rounded-full bg-sun px-1 text-xs font-bold text-ink"
+                aria-label={t('phone.badgeUnread', { n: unread })}
+              >
+                {unread}
+              </span>
+            )}
+          </button>
+        </div>
         <EventChips />
       </div>
     </header>

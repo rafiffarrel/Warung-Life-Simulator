@@ -10,18 +10,33 @@ export type PauseReason = 'hidden' | 'menu';
 
 export interface GameStore {
   readonly sim: GameState;
+  /** ISO time the current game was started, kept in its save files. */
+  readonly createdAt: string;
   readonly pauseReasons: readonly PauseReason[];
   /** Sends a player action to the sim. */
   readonly dispatch: (action: Action) => void;
   /** Runs one fixed sim tick. */
   readonly step: () => void;
   readonly setPaused: (reason: PauseReason, paused: boolean) => void;
+  /** Swaps in a new or loaded game. */
+  readonly startGame: (sim: GameState, createdAt: string) => void;
 }
 
 /** Sim → UI notifications (toasts, sounds, story popups). */
 export const simEvents = createEventBus<SimEvent>();
 
-function randomSeed(): number {
+/** An action the player sent, with the state before and after (the same object when refused). */
+export interface DispatchedAction {
+  readonly type: 'dispatched';
+  readonly action: Action;
+  readonly before: GameState;
+  readonly after: GameState;
+}
+
+/** Store → audio and autosave: every dispatched action, after its sim events. */
+export const storeEvents = createEventBus<DispatchedAction>();
+
+export function randomSeed(): number {
   const buffer = new Uint32Array(1);
   crypto.getRandomValues(buffer);
   return buffer[0] ?? 1;
@@ -35,8 +50,14 @@ export const useGameStore = create<GameStore>()(
     };
     return {
       sim: createInitialState(randomSeed()),
+      createdAt: new Date().toISOString(),
       pauseReasons: [],
-      dispatch: (action) => commit(applyAction(get().sim, action)),
+      dispatch: (action) => {
+        const before = get().sim;
+        const result = applyAction(before, action);
+        commit(result);
+        storeEvents.emit({ type: 'dispatched', action, before, after: result.state });
+      },
       step: () => {
         const sim = get().sim;
         commit(tick(sim, tickStepFor(sim)));
@@ -46,6 +67,7 @@ export const useGameStore = create<GameStore>()(
         const others = get().pauseReasons.filter((r) => r !== reason);
         set({ pauseReasons: paused ? [...others, reason] : others });
       },
+      startGame: (sim, createdAt) => set({ sim, createdAt }),
     };
   }),
 );

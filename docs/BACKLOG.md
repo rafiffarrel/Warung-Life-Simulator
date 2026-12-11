@@ -18,3 +18,7 @@ Anything here is a candidate for a later version, not a promise.
 | Gathering animations                   | Residents at a pengajian, kerja bakti or lomba stand at the spot with the right activity label; praying, sweeping or sack-race animations would make them livelier.       |
 | Harga turun and more random events     | Harga naik (D-113) has no opposite yet; a cheap-week event, a wedding order or a lost-wallet story would widen the pool.                                                  |
 | More fish and side jobs                | Six fish and three side jobs ship in M6; night fishing, ojek runs or helping at the warung nasi could follow with their own mini-games.                                   |
+| Regional prayer times                  | The bedug sounds at five fixed times (D-131); following the real schedule for a chosen city would need a prayer-time table.                                               |
+| More music                             | One degung-like piece with a night variation ships in M7; pieces per season, for Ramadan or for rain would add variety.                                                   |
+| Replayable tutorial                    | The guide runs once per game; a _Panduan_ entry in Pengaturan could replay a step or show tips for later features.                                                        |
+| QR code for the Kode Warung            | Moving a warung between devices means copying a ~3 KB string; a QR code would make phone-to-phone transfer one scan.                                                      |

@@ -11,7 +11,7 @@ const isTyping = (target: EventTarget | null): boolean =>
 
 /**
  * P opens or closes the phone; Escape closes whatever is on top, then leaves the counter,
- * gets up from a rest or reels in an empty line; Enter hands over the kresek.
+ * gets up from a rest or reels in an empty line, and otherwise pauses; Enter hands over the kresek.
  */
 function menuKey(code: string): boolean {
   const ui = useUiStore.getState();
@@ -27,6 +27,7 @@ function menuKey(code: string): boolean {
     else if (sim.player.activity === 'counter') dispatch({ type: 'counter/leave' });
     else if (sim.player.activity === 'resting') dispatch({ type: 'player/wake' });
     else if (sim.player.fishing?.bitten === false) dispatch({ type: 'fishing/stop' });
+    else ui.openPause();
     return true;
   }
   const serving = sim.player.activity === 'counter' && sim.checkout !== null;

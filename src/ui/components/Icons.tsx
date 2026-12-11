@@ -388,3 +388,36 @@ export function FishIcon({ size = 30, className }: IconProps): JSX.Element {
     </svg>
   );
 }
+
+export function PauseIcon({ size = 22, className }: IconProps): JSX.Element {
+  return (
+    <svg width={size} height={size} viewBox="0 0 20 20" aria-hidden className={className}>
+      <rect x="4.5" y="3.5" width="4" height="13" rx="1.4" fill="#f4e9d4" />
+      <rect x="11.5" y="3.5" width="4" height="13" rx="1.4" fill="#f4e9d4" />
+    </svg>
+  );
+}
+
+export function GearIcon({ size = 30, className }: IconProps): JSX.Element {
+  const teeth = Array.from({ length: 8 }, (_, i) => i * 45);
+  return (
+    <svg width={size} height={size} viewBox="0 0 32 32" aria-hidden className={className}>
+      {teeth.map((angle) => (
+        <rect
+          key={angle}
+          x="13.5"
+          y="2.5"
+          width="5"
+          height="7"
+          rx="1.2"
+          fill="#5a4d44"
+          stroke="#2b2420"
+          strokeWidth="1.2"
+          transform={`rotate(${angle} 16 16)`}
+        />
+      ))}
+      <circle cx="16" cy="16" r="9.5" fill="#5a4d44" stroke="#2b2420" strokeWidth="1.4" />
+      <circle cx="16" cy="16" r="4" fill="#f4e9d4" stroke="#2b2420" strokeWidth="1.2" />
+    </svg>
+  );
+}
