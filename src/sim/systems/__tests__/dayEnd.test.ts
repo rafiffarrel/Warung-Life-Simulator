@@ -1,11 +1,14 @@
 import { describe, expect, it } from 'vitest';
-import { STATS } from '../../../config/game';
+import { NEEDS, REPUTATION, STATS } from '../../../config/game';
 import { createInitialState, emptyDayStats, type GameState } from '../../state';
 import { atCounter, serving, withStock } from '../../__tests__/support/fixtures';
 import { startCheckout } from '../checkout';
 import { updateDelivery } from '../delivery';
 import { placeOrder } from '../market';
-import { addToday } from '../stats';
+import { addToday, recordItemSale } from '../stats';
+import { initialCat } from '../cat';
+import { writeDebt } from '../debt';
+import { walletTotal } from '../../money';
 import { dayStartTime } from '../../time';
 import { atTime } from '../../__tests__/support/run';
 import { endDay, requestSleep, shouldDozeOff } from '../dayEnd';
@@ -135,5 +138,62 @@ describe('closing up at day end', () => {
     expect(state.courier).toBeNull();
     expect(state.boxes).toHaveLength(1);
     expect(events).toContainEqual({ type: 'delivery/arrived', orderId: ordered.orders[0]?.id });
+  });
+});
+
+describe('how Pak Darmo wakes', () => {
+  const worn = (state: GameState): GameState => ({
+    ...state,
+    player: { ...state.player, needs: { energi: 0, lapar: 50, haus: 10 } },
+  });
+
+  it('rests fully after a night in bed and less after dozing off or fainting', () => {
+    for (const cause of ['sleep', 'dozeOff', 'faint'] as const) {
+      const { needs } = endDay(worn(atTime(fresh, 22)), cause).state.player;
+      expect(needs).toEqual({
+        energi: NEEDS.wake[cause],
+        lapar: 50 - NEEDS.overnight.lapar,
+        haus: 0,
+      });
+    }
+  });
+
+  it('pays for the puskesmas after fainting and the village talks', () => {
+    const start = { ...atTime(fresh, 15), reputation: 50 };
+    const { state, events } = endDay(start, 'faint');
+    const cost = Math.round((walletTotal(start.wallet) * NEEDS.faintCashShare) / 500) * 500;
+    expect(walletTotal(state.wallet)).toBe(walletTotal(start.wallet) - cost);
+    expect(state.reputation).toBe(50 + REPUTATION.faint);
+    expect(events[0]).toEqual({
+      type: 'toast',
+      key: 'toast.fainted',
+      tone: 'warn',
+      vars: { amount: cost },
+    });
+    const ended = events.find((e) => e.type === 'day/ended');
+    expect(ended?.type === 'day/ended' && ended.report.personal).toBe(cost);
+    expect(ended?.type === 'day/ended' && ended.cause).toBe('faint');
+  });
+
+  it('starts the morning with a fresh cat, residents at home and no rest pending', () => {
+    const busy: GameState = {
+      ...recordItemSale(atTime(fresh, 22), 'garam', 2, 6_000, 4_000),
+      cat: { ...fresh.cat, pettedDay: 1 },
+      player: { ...fresh.player, activity: 'resting', restUntil: fresh.clock.t + 3_600 },
+    };
+    const { state } = endDay(busy, 'sleep');
+    expect(state.cat).toEqual(initialCat());
+    expect(state.stats.todayItems).toEqual({});
+    expect(state.player).toMatchObject({ activity: 'free', restUntil: null });
+    expect(Object.values(state.npcs).every((n) => !n.shopping)).toBe(true);
+  });
+
+  it('collects the promises that fall due that morning', () => {
+    const owed = writeDebt(fresh, 'hajiRohman', [{ itemId: 'garam', qty: 1 }], 3_000);
+    const dueTomorrow = { ...owed, debts: owed.debts.map((d) => ({ ...d, promisedDay: 2 })) };
+    const { state, events } = endDay(atTime(dueTomorrow, 22), 'sleep');
+    expect(state.debts).toEqual([]);
+    expect(state.stats.today.debtCollected).toBe(3_000);
+    expect(events.at(-1)).toMatchObject({ key: 'toast.debt.repaid', vars: { amount: 3_000 } });
   });
 });

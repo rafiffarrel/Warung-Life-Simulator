@@ -1,4 +1,5 @@
 import type { BufferGeometry } from 'three';
+import type { BodyKind, Headwear, PersonLook } from '../../content/npcs';
 import { Parts } from '../geo';
 
 const SKINS = [0xe0a878, 0xc98b5e, 0x9a6440] as const;
@@ -6,24 +7,15 @@ const TOPS = [0xd9822b, 0x3c7fb8, 0xd9312b, 0x7a9a4a, 0xf2d6a2, 0x8a5aa6, 0xf6c4
 const BOTTOMS = [0x2b2420, 0x3f4a5a, 0x7a3b3b, 0x5a4232, 0x2f6f5e];
 const HAIR = 0x1f1a17;
 const DARK = 0x1f1a17;
+const STRAW = 0xd8b36a;
 
-export type WargaKind = 'bapak' | 'ibu' | 'anak' | 'pemuda';
-const KINDS: readonly WargaKind[] = ['bapak', 'ibu', 'anak', 'pemuda'];
-
-export interface WargaLook {
-  readonly kind: WargaKind;
-  readonly skin: number;
-  readonly top: number;
-  readonly bottom: number;
-  /** Second colour for the kerudung, cap or sarung stripe. */
-  readonly accent: number;
-}
+const KINDS: readonly BodyKind[] = ['bapak', 'ibu', 'anak', 'pemuda'];
 
 const pick = <T>(list: readonly T[], n: number, fallback: T): T =>
   list[n % list.length] ?? fallback;
 
-/** Decodes a customer's look seed into a figure; the same seed always gives the same person. */
-export function wargaLook(seed: number): WargaLook {
+/** Decodes a generic villager's look seed; the same seed always gives the same person. */
+export function wargaLook(seed: number): PersonLook {
   const s = Math.abs(Math.floor(seed));
   return {
     kind: pick(KINDS, s, 'bapak'),
@@ -31,7 +23,46 @@ export function wargaLook(seed: number): WargaLook {
     top: pick(TOPS, s >> 5, 0xd9822b),
     bottom: pick(BOTTOMS, s >> 9, 0x2b2420),
     accent: pick(TOPS, (s >> 12) + 3, 0x3c7fb8),
+    headwear: 'default',
   };
+}
+
+/** What each body wears on its head unless the look says otherwise. */
+const DEFAULT_HEADWEAR: Readonly<Record<BodyKind, Headwear>> = {
+  bapak: 'peci',
+  ibu: 'default',
+  anak: 'hair',
+  pemuda: 'default',
+};
+
+/** Puts a peci, caping, helmet, hair or the pemuda's cap on a head of radius `r` centred at `y`. */
+function headwear(p: Parts, kind: BodyKind, look: PersonLook, y: number, r: number): void {
+  const wear = look.headwear === 'default' ? DEFAULT_HEADWEAR[kind] : look.headwear;
+  switch (wear) {
+    case 'peci':
+      p.cylinder(r * 0.76, r * 0.84, 0.14, 10, DARK, [0, y + r * 0.8, -0.01]);
+      return;
+    case 'caping':
+      p.cone(r * 2.3, 0.3, 12, STRAW, [0, y + r * 0.95, 0]);
+      return;
+    case 'helm':
+      p.ball(r * 1.14, 1, look.accent, [0, y + r * 0.22, -0.02], { scale: [1, 0.9, 1.05] }).box(
+        [r * 1.5, 0.08, 0.06],
+        DARK,
+        [0, y + r * 0.18, r * 1.05],
+      );
+      return;
+    case 'hair':
+      p.ball(r * 1.04, 1, HAIR, [0, y + r * 0.27, -0.04], { scale: [1, 0.75, 0.95] });
+      return;
+    case 'default':
+      p.ball(r * 1.04, 1, look.accent, [0, y + r * 0.33, -0.02], { scale: [1, 0.55, 1] }).box(
+        [r * 1.25, 0.03, 0.2],
+        look.accent,
+        [0, y + r * 0.33, r * 0.92],
+      );
+      return;
+  }
 }
 
 function face(p: Parts, skin: number, y: number, r: number): Parts {
@@ -57,9 +88,11 @@ function arms(
     .ball(0.075, 0, skin, [spread + 0.03, y - len / 2 - 0.04, 0]);
 }
 
-/** A villager customer as a chunky toy figure facing +z (south), one merged geometry. */
-export function buildWarga(seed: number): BufferGeometry {
-  const look = wargaLook(seed);
+/**
+ * A villager as a chunky toy figure facing +z (south), one merged geometry.
+ * An ibu always wears her kerudung; everyone else takes the look's headwear.
+ */
+export function buildPerson(look: PersonLook): BufferGeometry {
   const p = new Parts();
   switch (look.kind) {
     case 'bapak':
@@ -71,7 +104,7 @@ export function buildWarga(seed: number): BufferGeometry {
         .ball(0.29, 1, look.top, [0, 1.18, 0], { scale: [1, 0.45, 0.9] });
       arms(p, look.top, look.skin, 0.96, 0.34, 0.46);
       face(p, look.skin, 1.48, 0.25);
-      p.cylinder(0.19, 0.21, 0.14, 10, DARK, [0, 1.68, -0.01]);
+      headwear(p, look.kind, look, 1.48, 0.25);
       break;
     case 'ibu':
       p.box([0.14, 0.05, 0.22], DARK, [-0.1, 0.03, 0.03])
@@ -94,7 +127,7 @@ export function buildWarga(seed: number): BufferGeometry {
         .cylinder(0.2, 0.2, 0.36, 8, look.top, [0, 0.68, 0]);
       arms(p, look.top, look.skin, 0.68, 0.24, 0.3);
       face(p, look.skin, 1.04, 0.22);
-      p.ball(0.23, 1, HAIR, [0, 1.1, -0.04], { scale: [1, 0.75, 0.95] });
+      headwear(p, look.kind, look, 1.04, 0.22);
       break;
     case 'pemuda':
       p.box([0.15, 0.07, 0.26], 0xf4efe2, [-0.11, 0.035, 0.03])
@@ -104,12 +137,11 @@ export function buildWarga(seed: number): BufferGeometry {
         .cylinder(0.25, 0.25, 0.56, 8, look.top, [0, 0.98, 0]);
       arms(p, look.top, look.skin, 1.0, 0.31, 0.46);
       face(p, look.skin, 1.52, 0.24);
-      p.ball(0.25, 1, look.accent, [0, 1.6, -0.02], { scale: [1, 0.55, 1] }).box(
-        [0.3, 0.03, 0.2],
-        look.accent,
-        [0, 1.6, 0.22],
-      );
+      headwear(p, look.kind, look, 1.52, 0.24);
       break;
   }
   return p.build();
 }
+
+/** A generic villager customer from their look seed. */
+export const buildWarga = (seed: number): BufferGeometry => buildPerson(wargaLook(seed));

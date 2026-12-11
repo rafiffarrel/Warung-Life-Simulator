@@ -25,15 +25,17 @@ Screenshots are added once the village is playable. Planned captures:
 
 ## Controls
 
-| Action                                     | Mobile                                                  | Desktop                                          |
-| ------------------------------------------ | ------------------------------------------------------- | ------------------------------------------------ |
-| Move                                       | Virtual joystick (bottom-left)                          | `W` `A` `S` `D` / arrow keys                     |
-| Interact (talk, Jaga Warung, fish, sleep…) | Context button (bottom-right)                           | `E`                                              |
-| Phone                                      | Phone button (top-right)                                | `P`                                              |
-| Close a menu, leave the counter            | ✕ button, _Keluar_                                      | `Esc`                                            |
-| Pause                                      | Pause button                                            | `Esc`                                            |
-| Bag an item at the counter                 | Tap, long-press for a quantity, or drag into the kresek | Click or drag; `Enter`/`Space` on a focused item |
-| Hand over the kresek (_Selesai_)           | _Selesai_ button                                        | `Enter`                                          |
+| Action                                                  | Mobile                                                  | Desktop                                          |
+| ------------------------------------------------------- | ------------------------------------------------------- | ------------------------------------------------ |
+| Move                                                    | Virtual joystick (bottom-left)                          | `W` `A` `S` `D` / arrow keys                     |
+| Interact (talk, pet Belang, sweep, Jaga Warung, sleep…) | Context button (bottom-right)                           | `E`                                              |
+| Eat or drink from the shelf                             | Bowl button under the money                             | —                                                |
+| Get up from a rest on the bale-bale                     | _Bangun_ button                                         | `Esc`                                            |
+| Phone                                                   | Phone button (top-right)                                | `P`                                              |
+| Close a menu, leave the counter                         | ✕ button, _Keluar_                                      | `Esc`                                            |
+| Pause                                                   | Pause button                                            | `Esc`                                            |
+| Bag an item at the counter                              | Tap, long-press for a quantity, or drag into the kresek | Click or drag; `Enter`/`Space` on a focused item |
+| Hand over the kresek (_Selesai_)                        | _Selesai_ button                                        | `Enter`                                          |
 
 ## Local development
 

@@ -23,6 +23,8 @@ export const TIME = {
   dozeOffHour: 25,
   /** The clock runs at this fraction of normal speed while Pak Darmo serves at the counter. */
   counterFactor: 0.5,
+  /** ...and this many times faster while he rests on a bale-bale. */
+  restFactor: 4,
 } as const;
 
 export const CALENDAR = {
@@ -152,7 +154,8 @@ export const CUSTOMERS = {
 
 /** Purchase probability, the brief's §5.3 formula with retuned intercept and slope (D-56). */
 export const PRICING = {
-  intercept: 2.7,
+  /** Base chance at the reference price, and how fast it falls per unit of price ratio above it. */
+  atFair: 0.95,
   slope: 1.75,
   baseMin: 0.05,
   baseMax: 1,
@@ -186,6 +189,112 @@ export const REPUTATION = {
   priceReject: -0.5,
   leftEmpty: -0.5,
   leftImpatient: -1,
+  /** Fainting from exhaustion (brief §4). */
+  faint: -2,
+  /** Letting a debt go ("diikhlaskan"): debts handled kindly. */
+  forgiveDebt: 1,
+  /** Pressing a debtor hard gets talked about. */
+  collectFirmly: -0.5,
+} as const;
+
+export const NEEDS = {
+  /** Energi, Lapar and Haus on day 1 (100 = full, 0 = empty). */
+  start: { energi: 100, lapar: 80, haus: 80 },
+  /** Points lost per game hour while awake. */
+  decayPerHour: { energi: 3.5, lapar: 5, haus: 5.5 },
+  /** Decay multiplier while serving at the counter ("faster while working"). */
+  counterMult: 1.4,
+  /** Energi drains this much faster while Lapar or Haus is empty. */
+  emptyMult: 2,
+  /** Below this a need is low: slower walk, wobbly hands, a warning toast. */
+  low: 25,
+  /** Walking speed multiplier while any need is low. */
+  slowWalk: 0.7,
+  /** Waking up: Energi after a night in bed, after dozing off, after fainting. */
+  wake: { sleep: 100, dozeOff: 70, faint: 60 },
+  /** Lapar and Haus lost overnight. */
+  overnight: { lapar: 20, haus: 20 },
+  /** Fainting costs this share of the cash on hand ("berobat"). */
+  faintCashShare: 0.1,
+  /** Energi regained per game hour on a bale-bale, and how long one rest lasts (game minutes). */
+  restPerHour: 30,
+  restMinutes: 60,
+  /** A plate of nasi with a glass of teh tawar from the warung nasi next door. */
+  meal: { price: 12_000, lapar: 60, haus: 25, openHour: 6, closeHour: 21 },
+  /** Petting Belang once a day. */
+  petEnergi: 5,
+  /** Energi it takes to sweep the warung. */
+  sweepEnergi: 3,
+} as const;
+
+export const SOCIAL = {
+  /** Affinity for the first chat of the day with a resident (brief §7.4). */
+  talk: 2,
+  /** Gift from stock: one of their favourite items, or anything else. */
+  giftFavourite: 8,
+  giftOther: 3,
+  /** After a sale to a resident: 4–5 stars, and 1–2 stars. */
+  servedWell: 1,
+  servedBadly: -2,
+  /** Saying no when they ask to put it on the slate. */
+  refuseCredit: -5,
+  /** Chance a named resident is the next customer instead of a generic villager. */
+  namedShare: 0.4,
+  /** Regulars with at least this affinity sometimes just ask for "yang biasa". */
+  vagueMinAffinity: 45,
+  vagueChance: 0.35,
+  /** Walking speed of residents in metres per real second. */
+  walkSpeed: 2.4,
+  /** Distance at which Pak Darmo can talk to a resident or pet the cat. */
+  talkRadius: 1.8,
+  /** Friday prayers: residents who attend are at the masjid between these minutes of the day. */
+  jumatan: { from: 690, to: 780 },
+  /** Residents standing at the same spot spread out on a ring this wide (metres). */
+  crowdRadius: 0.8,
+} as const;
+
+export const DEBT = {
+  /** Days until the promised payback, chosen per resident from this range. */
+  promiseDays: [2, 6],
+  /** How far a broken promise is pushed back. */
+  extendDays: [2, 4],
+  /** Share of the debt paid when a resident pays only part. */
+  partialShare: 0.5,
+  /** Collecting in person: base chance, plus reliability and affinity terms; firm adds a bonus. */
+  collectBase: 0.2,
+  collectReliability: 0.4,
+  collectAffinityDivisor: 250,
+  collectFirmBonus: 0.25,
+  /** Affinity change for asking gently or firmly, and for letting a debt go. */
+  askGently: -1,
+  askFirmly: -8,
+  forgive: 10,
+  /** Chance a resident pays cash after being refused credit (otherwise they leave). */
+  payAfterRefusal: 0.5,
+  /** Settled debts kept for the Buku Utang history. */
+  historyKept: 30,
+} as const;
+
+export const DUST = {
+  /** Dust gained per game hour while the warung is open, and per sale. */
+  perHourOpen: 4,
+  perSale: 0.5,
+  /** At this much dust customers notice: one star less per sale and a warning. */
+  dirty: 60,
+  dirtyStars: 1,
+} as const;
+
+export const CAT = {
+  /** Walking speed in metres per real second. */
+  walkSpeed: 1.6,
+  /** Real seconds Belang idles at a spot before wandering on. */
+  idleMin: 10,
+  idleMax: 25,
+  /** Hours (start, end) of the naps on the warung counter. */
+  naps: [
+    [12, 15],
+    [20, 23],
+  ],
 } as const;
 
 export const STATS = {

@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import { CUSTOMERS, REPUTATION, SHOP } from '../../../config/game';
+import { CUSTOMERS, REPUTATION, SHOP, SOCIAL } from '../../../config/game';
+import { NPC_IDS, NPCS } from '../../../content/npcs';
 import { CUSTOMER_ORIGINS, QUEUE_SPOTS } from '../../../content/village';
 import { createRng, poisson } from '../../rng';
 import { NAV_GRID } from '../../spatial/navGrid';
@@ -9,20 +10,26 @@ import {
   atCounter,
   bareState,
   customer,
+  residentsAway,
   serving,
   withStock,
 } from '../../__tests__/support/fixtures';
 import { atTime } from '../../__tests__/support/run';
 import {
+  GENERIC_BUYER,
   arrivalRate,
+  buyerOf,
+  canShop,
   curveFactor,
-  followPath,
   hourOf,
   orderTotal,
+  originHome,
   pathHome,
   pathToQueue,
   patienceFor,
+  residentHome,
   resolveOrder,
+  sampleResidentWants,
   sampleWants,
   sendHome,
   spawnCustomers,
@@ -36,8 +43,8 @@ describe('routes', () => {
   it('reach every queue place from every origin and back', () => {
     for (let origin = 0; origin < CUSTOMER_ORIGINS.length; origin += 1) {
       for (let slot = 0; slot < QUEUE_SPOTS.length; slot += 1) {
-        const there = pathToQueue(origin, slot);
-        const back = pathHome(slot, origin);
+        const there = pathToQueue(originHome(origin), slot);
+        const back = pathHome(slot, originHome(origin));
         expect(there[0]).toEqual(CUSTOMER_ORIGINS[origin]);
         expect(there[there.length - 1]).toEqual(QUEUE_SPOTS[slot]);
         expect(back[back.length - 1]).toEqual(CUSTOMER_ORIGINS[origin]);
@@ -47,7 +54,17 @@ describe('routes', () => {
   });
 
   it('are memoized', () => {
-    expect(pathToQueue(2, 1)).toBe(pathToQueue(2, 1));
+    expect(pathToQueue(originHome(2), 1)).toBe(pathToQueue(originHome(2), 1));
+  });
+
+  it('reach the queue from wherever a resident stands', () => {
+    const state = bareState();
+    for (const id of NPC_IDS) {
+      const home = residentHome(id, state.npcs[id]);
+      const there = pathToQueue(home, 0);
+      expect(there[0]).toEqual(state.npcs[id].pos);
+      expect(there[there.length - 1]).toEqual(QUEUE_SPOTS[0]);
+    }
   });
 
   it('keep queue places in sight of each other', () => {
@@ -55,24 +72,6 @@ describe('routes', () => {
       const [a, b] = [QUEUE_SPOTS[slot - 1], QUEUE_SPOTS[slot]];
       if (a && b) expect(lineOfSight(NAV_GRID, a, b)).toBe(true);
     }
-  });
-
-  it('are walked waypoint by waypoint', () => {
-    const path = [
-      { x: 0, z: 0 },
-      { x: 2, z: 0 },
-      { x: 2, z: 2 },
-    ];
-    expect(followPath({ x: 0, z: 0 }, path, 1, 3)).toEqual({
-      pos: { x: 2, z: 1 },
-      idx: 2,
-      done: false,
-    });
-    expect(followPath({ x: 0, z: 0 }, path, 1, 9)).toEqual({
-      pos: { x: 2, z: 2 },
-      idx: 3,
-      done: true,
-    });
   });
 });
 
@@ -106,7 +105,7 @@ describe('arrivals', () => {
   });
 
   it('fill the queue but never beyond its places', () => {
-    const { state } = spawnCustomers(open(atTime(bareState(5), 7)), 360_000);
+    const { state } = spawnCustomers(residentsAway(open(atTime(bareState(5), 7))), 360_000);
     expect(state.customers).toHaveLength(SHOP.queueSlots);
     expect(state.customers.map((c) => c.slot)).toEqual([0, 1, 2, 3]);
     expect(state.nextId).toBe(1 + SHOP.queueSlots);
@@ -130,6 +129,78 @@ describe('arrivals', () => {
     expect(curveFactor('morning', 7)).toBeGreaterThan(curveFactor('morning', 18));
     expect(curveFactor('evening', 18)).toBeGreaterThan(curveFactor('evening', 7));
     expect(curveFactor('noon', 12)).toBeGreaterThan(1);
+  });
+
+  it('are sometimes residents, who shop from where they stand and only once a day', () => {
+    let named = 0;
+    for (let seed = 1; seed <= 40; seed += 1) {
+      const before = open(atTime(bareState(seed), 9));
+      const { state } = spawnCustomers(before, 3_600 * 6);
+      for (const c of state.customers) {
+        if (!c.npcId) continue;
+        named += 1;
+        const def = NPCS[c.npcId];
+        expect(canShop(before, c.npcId)).toBe(true);
+        expect(c.home).toEqual(before.npcs[c.npcId].pos);
+        expect(c.patienceMax).toBeCloseTo(
+          patienceFor(before.reputation) * def.personality.patience,
+        );
+        expect(state.npcs[c.npcId]).toMatchObject({ shopping: true, lastShopDay: 1 });
+        expect(canShop(state, c.npcId)).toBe(false);
+        const favourites = new Set(def.prefs.map((p) => p.itemId));
+        for (const w of c.wants) expect(favourites.has(w.itemId)).toBe(true);
+      }
+    }
+    expect(named).toBeGreaterThan(10);
+  });
+
+  it('only come from residents who are out, idle and not busy', () => {
+    const state = bareState();
+    const id = NPC_IDS[0];
+    const npc = state.npcs[id];
+    const variant = (patch: Partial<typeof npc>): GameState => ({
+      ...state,
+      npcs: { ...state.npcs, [id]: { ...npc, indoors: false, busy: false, ...patch } },
+    });
+    expect(canShop(variant({}), id)).toBe(true);
+    expect(canShop(variant({ indoors: true }), id)).toBe(false);
+    expect(canShop(variant({ busy: true }), id)).toBe(false);
+    expect(canShop(variant({ shopping: true }), id)).toBe(false);
+    expect(canShop(variant({ lastShopDay: 1 }), id)).toBe(false);
+    expect(canShop(variant({ path: [npc.pos, npc.pos], pathIdx: 1 }), id)).toBe(false);
+  });
+
+  it('let regulars ask for "yang biasa" and some ask for credit', () => {
+    let vague = 0;
+    let credit = 0;
+    for (let seed = 1; seed <= 60; seed += 1) {
+      const base = open(atTime(bareState(seed), 9));
+      const npcs = Object.fromEntries(
+        NPC_IDS.map((id) => [id, { ...base.npcs[id], affinity: 90 }]),
+      ) as GameState['npcs'];
+      for (const c of spawnCustomers({ ...base, npcs }, 3_600 * 6).state.customers) {
+        if (c.vague) vague += 1;
+        if (c.wantsCredit) credit += 1;
+        if (!c.npcId) expect(c.vague || c.wantsCredit).toBe(false);
+      }
+    }
+    expect(vague).toBeGreaterThan(0);
+    expect(credit).toBeGreaterThan(0);
+  });
+
+  it('want their usual items, falling back to anything when none are sold', () => {
+    const rng = createRng(3);
+    const def = NPCS.buEuis;
+    const favourites = new Set(def.prefs.map((p) => p.itemId));
+    for (let i = 0; i < 50; i += 1) {
+      for (const w of sampleResidentWants(rng, def, 7, stockableItems())) {
+        expect(favourites.has(w.itemId)).toBe(true);
+      }
+    }
+    const others = stockableItems().filter((item) => !favourites.has(item.id));
+    for (const w of sampleResidentWants(rng, def, 7, others)) {
+      expect(favourites.has(w.itemId)).toBe(false);
+    }
   });
 
   it('get more patient with reputation', () => {
@@ -170,6 +241,32 @@ describe('resolveOrder (D-10)', () => {
     expect((substituted + refused) / 400).toBeGreaterThan(CUSTOMERS.substituteChance - 0.08);
     expect((substituted + refused) / 400).toBeLessThan(CUSTOMERS.substituteChance + 0.08);
     expect(substituted + dropped + refused).toBe(400);
+  });
+
+  it('lets thrifty buyers turn down a dear price more often, and friends less', () => {
+    const shelf = withStock(bareState(), { garam: 1000 }).shop.shelf;
+    const dear = { ...prices, garam: Math.round(prices.garam * 1.2) };
+    const accepted = (buyer: typeof GENERIC_BUYER): number => {
+      const rng = createRng(11);
+      let n = 0;
+      for (let i = 0; i < 2000; i += 1) {
+        if (resolveOrder(rng, [{ itemId: 'garam', qty: 1 }], shelf, dear, 50, buyer).order.length)
+          n += 1;
+      }
+      return n;
+    };
+    const generic = accepted(GENERIC_BUYER);
+    expect(accepted({ sensitivity: 1.5, affinity: 0 })).toBeLessThan(generic);
+    expect(accepted({ sensitivity: 1, affinity: 100 })).toBeGreaterThan(generic);
+  });
+
+  it('knows how each customer weighs prices', () => {
+    const state = bareState();
+    expect(buyerOf(state, customer(1))).toBe(GENERIC_BUYER);
+    expect(buyerOf(state, customer(1, { npcId: 'buEuis' }))).toEqual({
+      sensitivity: NPCS.buEuis.personality.priceSensitivity,
+      affinity: state.npcs.buEuis.affinity,
+    });
   });
 
   it('turns down overpriced lines and says which were overpriced', () => {
@@ -273,6 +370,52 @@ describe('the queue', () => {
     });
     const state = { ...bareState(), customers: [leaving] };
     expect(updateCustomers(state, 0.1).state.customers).toEqual([]);
+  });
+
+  it('lets a resident go back to their day once they are home', () => {
+    const base = bareState();
+    const home = base.npcs.buLilis.pos;
+    const leaving = customer(1, {
+      npcId: 'buLilis',
+      phase: 'leaving',
+      slot: -1,
+      pos: home,
+      path: [home],
+    });
+    const state: GameState = {
+      ...base,
+      customers: [leaving],
+      npcs: { ...base.npcs, buLilis: { ...base.npcs.buLilis, shopping: true } },
+    };
+    expect(updateCustomers(state, 0.1).state.npcs.buLilis.shopping).toBe(false);
+  });
+
+  it("costs a resident's goodwill when they give up waiting", () => {
+    const base = atCounter(
+      serving(bareState()),
+      [{ itemId: 'garam', qty: 1, price: 3_000 }],
+      { 5000: 1 },
+      { npcId: 'kangAsep', patience: 0.01 },
+    );
+    const after = updateCustomers(base, 0.1).state;
+    expect(after.npcs.kangAsep.affinity).toBe(base.npcs.kangAsep.affinity + SOCIAL.servedBadly);
+  });
+
+  it('lets a refused debtor leave without a reputation hit', () => {
+    const base = atCounter(
+      bareState(),
+      [{ itemId: 'garam', qty: 1, price: 3_000 }],
+      {},
+      {
+        npcId: 'kangAsep',
+        wantsCredit: true,
+      },
+    );
+    const { state, events } = sendHome(base, 1, 'credit');
+    expect(state.reputation).toBe(base.reputation);
+    expect(state.stats.today).toEqual(base.stats.today);
+    expect(events).toContainEqual({ type: 'toast', key: 'toast.left.credit', tone: 'warn' });
+    expect(state.stats.customerLog.at(-1)).toMatchObject({ npcId: 'kangAsep', outcome: 'credit' });
   });
 
   it('ignores sending home someone who already left', () => {

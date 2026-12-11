@@ -2,16 +2,8 @@ import { DELIVERY } from '../../config/game';
 import { ITEMS } from '../../content/items';
 import { COURIER_ROUTE } from '../../content/village';
 import { toast, type SimEvent, type SimResult } from '../events';
-import type { CourierState, DeliveredBox, GameState, SupplierOrder, Vec2 } from '../state';
-
-/** Moves `pos` up to `dist` metres toward `target`. */
-export function moveToward(pos: Vec2, target: Vec2, dist: number): { pos: Vec2; arrived: boolean } {
-  const dx = target.x - pos.x;
-  const dz = target.z - pos.z;
-  const gap = Math.hypot(dx, dz);
-  if (gap <= dist) return { pos: target, arrived: true };
-  return { pos: { x: pos.x + (dx / gap) * dist, z: pos.z + (dz / gap) * dist }, arrived: false };
-}
+import type { CourierState, DeliveredBox, GameState, SupplierOrder } from '../state';
+import { moveToward } from './movement';
 
 export function boxFor(order: SupplierOrder): DeliveredBox {
   return {

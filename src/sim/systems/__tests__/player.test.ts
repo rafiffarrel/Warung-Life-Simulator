@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { WORLD } from '../../../config/game';
+import { NEEDS, WORLD } from '../../../config/game';
 import { HOME_FACING, HOME_SPAWN } from '../../../content/village';
 import { applyAction } from '../../reducer';
 import { createInitialState } from '../../state';
@@ -16,6 +16,8 @@ describe('player state', () => {
       facing: HOME_FACING,
       teleportSeq: 0,
       activity: 'free',
+      needs: NEEDS.start,
+      restUntil: null,
     });
   });
 });
@@ -28,6 +30,8 @@ describe('setPlayerPosition', () => {
       facing: 1.2,
       teleportSeq: 0,
       activity: 'free',
+      needs: NEEDS.start,
+      restUntil: null,
     });
     expect(events).toEqual([]);
   });
@@ -43,9 +47,11 @@ describe('setPlayerPosition', () => {
     expect(setPlayerPosition(fresh, { x: 0, z: 0 }, Number.NaN).state).toBe(fresh);
   });
 
-  it('keeps Pak Darmo behind the counter while he serves', () => {
+  it('keeps Pak Darmo still while he serves or rests', () => {
     const serving = { ...fresh, player: { ...fresh.player, activity: 'counter' as const } };
     expect(setPlayerPosition(serving, { x: 1, z: 1 }, 0).state).toBe(serving);
+    const resting = { ...fresh, player: { ...fresh.player, activity: 'resting' as const } };
+    expect(setPlayerPosition(resting, { x: 1, z: 1 }, 0).state).toBe(resting);
   });
 
   it('is reachable through the reducer', () => {
@@ -67,6 +73,8 @@ describe('teleportHome', () => {
       facing: HOME_FACING,
       teleportSeq: 1,
       activity: 'free',
+      needs: NEEDS.start,
+      restUntil: null,
     });
   });
 

@@ -10,8 +10,8 @@ const isTyping = (target: EventTarget | null): boolean =>
   target instanceof HTMLSelectElement;
 
 /**
- * P opens or closes the phone; Escape closes whatever is on top, then leaves the counter;
- * Enter hands over the kresek.
+ * P opens or closes the phone; Escape closes whatever is on top, then leaves the counter
+ * or gets up from a rest; Enter hands over the kresek.
  */
 function menuKey(code: string): boolean {
   const ui = useUiStore.getState();
@@ -25,6 +25,7 @@ function menuKey(code: string): boolean {
     if (ui.report !== null) ui.showReport(null);
     else if (ui.overlay !== 'none') ui.closeOverlay();
     else if (sim.player.activity === 'counter') dispatch({ type: 'counter/leave' });
+    else if (sim.player.activity === 'resting') dispatch({ type: 'player/wake' });
     return true;
   }
   const serving = sim.player.activity === 'counter' && sim.checkout !== null;

@@ -1,8 +1,14 @@
-import { ECONOMY, REPUTATION, WEATHER } from '../config/game';
+import { ECONOMY, NEEDS, REPUTATION, WEATHER } from '../config/game';
 import { CATEGORIES, ITEM_LIST, ITEMS, type Category, type ItemId } from '../content/items';
+import type { NeedId } from '../content/food';
+import type { ActivityId, NpcId, ScheduleSpot } from '../content/npcs';
 import { HOME_FACING, HOME_SPAWN } from '../content/village';
 import type { DenomCounts, Rupiah } from './money';
+import { initialCat } from './systems/cat';
+import { initialNpcs } from './systems/npcSchedule';
 import { dayStartTime } from './time';
+
+export { NEED_IDS, type NeedId } from '../content/food';
 
 /** Integer game-seconds since Day 1 00:00. */
 export type GameSec = number;
@@ -31,7 +37,10 @@ export interface WeatherState {
   readonly plan: readonly Weather[];
 }
 
-export type PlayerActivity = 'free' | 'counter';
+export type PlayerActivity = 'free' | 'counter' | 'resting';
+
+/** 0..100 each; 100 is rested, fed and not thirsty. */
+export type Needs = Readonly<Record<NeedId, number>>;
 
 export interface PlayerState {
   readonly pos: Vec2;
@@ -40,6 +49,9 @@ export interface PlayerState {
   /** Bumped whenever the sim moves the player directly, so the render layer snaps to `pos`. */
   readonly teleportSeq: number;
   readonly activity: PlayerActivity;
+  readonly needs: Needs;
+  /** When the current rest on a bale-bale ends. */
+  readonly restUntil: GameSec | null;
 }
 
 export interface WalletState {
@@ -67,6 +79,8 @@ export interface ShopState {
   /** Sell price per unit. */
   readonly prices: Readonly<Record<ItemId, Rupiah>>;
   readonly shelf: Shelf;
+  /** 0..100; sweeping clears it. */
+  readonly dust: number;
 }
 
 export interface MarketState {
@@ -126,10 +140,14 @@ export type CustomerPhase = 'walkingIn' | 'queueing' | 'atCounter' | 'leaving';
 
 export interface Customer {
   readonly id: EntityId;
-  /** Seed for the figure's colours and build. */
+  /** Seed for a generic villager's colours and build. */
   readonly look: number;
-  /** Index into CUSTOMER_ORIGINS: where they came from and walk back to. */
-  readonly origin: number;
+  /** The named resident shopping, or null for a generic villager. */
+  readonly npcId: NpcId | null;
+  /** Where they came from and walk back to. */
+  readonly home: Vec2;
+  /** Stable name of `home`, for the route cache. */
+  readonly homeKey: string;
   readonly phase: CustomerPhase;
   readonly pos: Vec2;
   readonly facing: number;
@@ -142,8 +160,12 @@ export interface Customer {
   readonly wants: readonly OrderLine[];
   /** What they will buy, fixed on reaching the counter (D-10). */
   readonly order: readonly SaleLine[] | null;
-  /** Cash they hand over, fixed with the order. */
+  /** Cash they hand over, fixed with the order; null while asking for credit. */
   readonly tender: DenomCounts | null;
+  /** Asked for "yang biasa" instead of naming the items. */
+  readonly vague: boolean;
+  /** Asking to put it on the slate ("dicatat dulu ya, Pak"). */
+  readonly wantsCredit: boolean;
   /** Real seconds of waiting left. */
   readonly patience: number;
   readonly patienceMax: number;
@@ -158,12 +180,16 @@ export interface CheckoutSession {
   /** Real seconds spent serving at the counter. */
   readonly elapsed: number;
   readonly askedExact: boolean;
+  /** Pak Darmo agreed to write this sale in the Buku Utang. */
+  readonly onCredit: boolean;
 }
 
-export type CustomerOutcome = 'served' | 'price' | 'stockout' | 'patience';
+export type CustomerOutcome = 'served' | 'price' | 'stockout' | 'patience' | 'credit';
 
 export interface CustomerLogEntry {
   readonly customerId: EntityId;
+  readonly npcId: NpcId | null;
+  readonly onCredit: boolean;
   readonly day: DayIndex;
   readonly at: GameSec;
   readonly outcome: CustomerOutcome;
@@ -184,6 +210,16 @@ export interface DayStats {
   readonly changeLost: Rupiah;
   /** Goods ordered from suppliers (stock, not an expense until sold). */
   readonly restock: Rupiah;
+  /** Stock Pak Darmo ate, drank or gave away, at cost. */
+  readonly ownUse: Rupiah;
+  /** Sales written in the Buku Utang (included in revenue). */
+  readonly creditSales: Rupiah;
+  /** Debt repayments received. */
+  readonly debtCollected: Rupiah;
+  /** Debts let go ("diikhlaskan"); a loss. */
+  readonly debtForgiven: Rupiah;
+  /** Personal spending: meals bought and medicine after fainting. */
+  readonly personal: Rupiah;
   readonly served: number;
   readonly starsTotal: number;
   readonly rejectedPrice: number;
@@ -196,6 +232,7 @@ export interface DayReport extends DayStats {
   readonly day: DayIndex;
   readonly repEnd: number;
   readonly profit: Rupiah;
+  readonly bestSeller: ItemId | null;
 }
 
 export interface ItemStats {
@@ -206,11 +243,75 @@ export interface ItemStats {
 
 export interface StatsState {
   readonly today: DayStats;
+  /** Units sold today per item, for the day's best seller. */
+  readonly todayItems: Readonly<Partial<Record<ItemId, number>>>;
   /** Most recent days last. */
   readonly days: readonly DayReport[];
   readonly items: Readonly<Partial<Record<ItemId, ItemStats>>>;
   /** Most recent customers last. */
   readonly customerLog: readonly CustomerLogEntry[];
+}
+
+export interface NpcState {
+  readonly pos: Vec2;
+  readonly facing: number;
+  readonly path: readonly Vec2[];
+  readonly pathIdx: number;
+  /** The schedule spot they are at, or walking to. */
+  readonly at: ScheduleSpot;
+  readonly activity: ActivityId;
+  /** Inside a building: hidden and can't be talked to. */
+  readonly indoors: boolean;
+  /** Too busy to shop right now. */
+  readonly busy: boolean;
+  /** 0..100. */
+  readonly affinity: number;
+  readonly talks: number;
+  readonly lastTalkDay: DayIndex | null;
+  readonly lastGiftDay: DayIndex | null;
+  readonly lastShopDay: DayIndex | null;
+  readonly lastAskDay: DayIndex | null;
+  /** Dialogue node of today's chat, kept until an answer is chosen. */
+  readonly openNode: string | null;
+  readonly lastNode: string | null;
+  /** Currently a customer at the warung (drawn as the customer, not here). */
+  readonly shopping: boolean;
+  /** Total debt Pak Darmo has let go for them. */
+  readonly forgiven: Rupiah;
+}
+
+export type CatMode = 'idle' | 'walking' | 'nap';
+
+export interface CatState {
+  readonly pos: Vec2;
+  readonly facing: number;
+  readonly mode: CatMode;
+  readonly path: readonly Vec2[];
+  readonly pathIdx: number;
+  /** Index into CAT_SPOTS of where Belang is or is heading. */
+  readonly spot: number;
+  /** Real seconds left before wandering on. */
+  readonly idle: number;
+  readonly pettedDay: DayIndex | null;
+}
+
+export interface DebtEntry {
+  readonly id: EntityId;
+  readonly npcId: NpcId;
+  readonly lines: readonly OrderLine[];
+  readonly amount: Rupiah;
+  readonly remaining: Rupiah;
+  readonly createdDay: DayIndex;
+  readonly promisedDay: DayIndex;
+  /** Times Pak Darmo has asked for it. */
+  readonly asks: number;
+}
+
+export interface SettledDebt {
+  readonly npcId: NpcId;
+  readonly amount: Rupiah;
+  readonly day: DayIndex;
+  readonly how: 'paid' | 'forgiven';
 }
 
 export interface GameState {
@@ -229,6 +330,11 @@ export interface GameState {
   readonly boxes: readonly DeliveredBox[];
   readonly customers: readonly Customer[];
   readonly checkout: CheckoutSession | null;
+  readonly npcs: Readonly<Record<NpcId, NpcState>>;
+  readonly cat: CatState;
+  readonly debts: readonly DebtEntry[];
+  /** Most recent last. */
+  readonly debtHistory: readonly SettledDebt[];
   /** 0..100; not money, so fractions are fine. */
   readonly reputation: number;
   readonly world: {
@@ -245,6 +351,11 @@ export function emptyDayStats(repStart: number): DayStats {
     spoiled: 0,
     changeLost: 0,
     restock: 0,
+    ownUse: 0,
+    creditSales: 0,
+    debtCollected: 0,
+    debtForgiven: 0,
+    personal: 0,
     served: 0,
     starsTotal: 0,
     rejectedPrice: 0,
@@ -273,7 +384,14 @@ export function createInitialState(seed: number): GameState {
     rng: seed >>> 0,
     nextId: 1,
     clock: { t: dayStartTime(1), day: 1 },
-    player: { pos: HOME_SPAWN, facing: HOME_FACING, teleportSeq: 0, activity: 'free' },
+    player: {
+      pos: HOME_SPAWN,
+      facing: HOME_FACING,
+      teleportSeq: 0,
+      activity: 'free',
+      needs: NEEDS.start,
+      restUntil: null,
+    },
     wallet: { savings: ECONOMY.startSavings, drawer: ECONOMY.startDrawer, exchangeUsedDay: null },
     shop: {
       open: false,
@@ -282,6 +400,7 @@ export function createInitialState(seed: number): GameState {
         Rupiah
       >,
       shelf: starterShelf(),
+      dust: 0,
     },
     market: {
       week: 0,
@@ -292,8 +411,18 @@ export function createInitialState(seed: number): GameState {
     boxes: [],
     customers: [],
     checkout: null,
+    npcs: initialNpcs({ t: dayStartTime(1), day: 1 }),
+    cat: initialCat(),
+    debts: [],
+    debtHistory: [],
     reputation: REPUTATION.start,
     world: { weather: { current: WEATHER.firstDay, plan: firstDayPlan } },
-    stats: { today: emptyDayStats(REPUTATION.start), days: [], items: {}, customerLog: [] },
+    stats: {
+      today: emptyDayStats(REPUTATION.start),
+      todayItems: {},
+      days: [],
+      items: {},
+      customerLog: [],
+    },
   };
 }

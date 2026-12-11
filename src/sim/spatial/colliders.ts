@@ -3,6 +3,7 @@
  * layer's player collision and the sim's nav grid, so both agree on what is solid.
  */
 import {
+  BALE_BALE,
   BAMBOO_CLUMPS,
   BUILDINGS,
   FLAGPOLE,
@@ -72,6 +73,7 @@ export function buildColliders(): readonly Rect[] {
       b.interior ? SIDES.flatMap((side) => wallRects(b, side)) : [b.rect],
     ),
     ...FURNITURE.map((f) => f.rect),
+    BALE_BALE,
     ...SAWAH,
     ...POND_BLOCKERS,
     rect(

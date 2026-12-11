@@ -5,7 +5,8 @@ import { COURIER_ROUTE } from '../../../content/village';
 import type { SimEvent } from '../../events';
 import { createInitialState, type GameState } from '../../state';
 import { atTime } from '../../__tests__/support/run';
-import { boxFor, flushCourier, moveToward, updateDelivery } from '../delivery';
+import { boxFor, flushCourier, updateDelivery } from '../delivery';
+import { moveToward } from '../movement';
 import { placeOrder } from '../market';
 
 const DT = 0.1;

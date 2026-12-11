@@ -4,7 +4,9 @@ import { ITEMS } from '../../content/items';
 import { FURNITURE } from '../../content/village';
 import { bareState, withStock } from '../../sim/__tests__/support/fixtures';
 import { buildBoxStack, buildCourier } from '../props/delivery';
-import { buildWarga, wargaLook, type WargaKind } from '../props/people';
+import { NPC_LIST, type BodyKind } from '../../content/npcs';
+import { buildCat } from '../props/cat';
+import { buildPerson, buildWarga, wargaLook } from '../props/people';
 import { SHELF_SPOTS, buildShelfGoods, shelfLayout } from '../props/shelfGoods';
 
 function vertices(geometry: BufferGeometry): number {
@@ -16,13 +18,13 @@ function vertices(geometry: BufferGeometry): number {
 describe('warga', () => {
   it('picks a stable look from a seed and covers every kind', () => {
     expect(wargaLook(42)).toEqual(wargaLook(42));
-    const kinds = new Set<WargaKind>();
+    const kinds = new Set<BodyKind>();
     for (let seed = 0; seed < 64; seed += 1) kinds.add(wargaLook(seed).kind);
     expect([...kinds].sort()).toEqual(['anak', 'bapak', 'ibu', 'pemuda']);
   });
 
   it('builds a coloured body for each kind, children smaller than adults', () => {
-    const heights = new Map<WargaKind, number>();
+    const heights = new Map<BodyKind, number>();
     for (let seed = 0; seed < 8; seed += 1) {
       const geometry = buildWarga(seed);
       expect(vertices(geometry)).toBeGreaterThan(0);
@@ -30,6 +32,33 @@ describe('warga', () => {
       geometry.dispose();
     }
     expect(heights.get('anak')).toBeLessThan(heights.get('bapak') ?? 0);
+  });
+});
+
+describe('residents and Belang', () => {
+  it('builds every resident with their own headwear', () => {
+    for (const def of NPC_LIST) {
+      const geometry = buildPerson(def.look);
+      expect(vertices(geometry)).toBeGreaterThan(0);
+      geometry.dispose();
+    }
+    const base = wargaLook(0);
+    const counts = (['default', 'peci', 'caping', 'helm', 'hair'] as const).map((headwear) => {
+      const geometry = buildPerson({ ...base, kind: 'bapak', headwear });
+      const n = vertices(geometry);
+      geometry.dispose();
+      return n;
+    });
+    expect(new Set(counts).size).toBeGreaterThan(1);
+  });
+
+  it('builds the cat standing and curled up for a nap, lower when curled', () => {
+    const standing = buildCat();
+    const curled = buildCat(true);
+    standing.computeBoundingBox();
+    curled.computeBoundingBox();
+    expect(vertices(standing)).toBeGreaterThan(0);
+    expect(curled.boundingBox?.max.y ?? 1).toBeLessThan(standing.boundingBox?.max.y ?? 0);
   });
 });
 

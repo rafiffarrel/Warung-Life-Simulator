@@ -1,15 +1,16 @@
 import { useFrame } from '@react-three/fiber';
 import { useEffect, useMemo, useRef, type JSX } from 'react';
 import type { Group } from 'three';
-import { PLAYER, TIME } from '../config/game';
-import { INTERACTABLES, buildingAt } from '../content/village';
+import { NEEDS, PLAYER, TIME } from '../config/game';
+import { buildingAt } from '../content/village';
 import type { Vec2 } from '../sim/state';
 import { useGameStore } from '../store/gameStore';
 import { useUiStore } from '../store/uiStore';
 import { damp, dampAngle } from './damp';
 import { groundHeight } from './ground';
 import { readMoveInput } from './input';
-import { isAvailable, nearestInteractable } from './interactables';
+import { anyLow } from '../sim/systems/needs';
+import { nearestTargetId } from './interactables';
 import { worldMaterials } from './materials';
 import { stepPlayer } from './playerController';
 import { playerView } from './playerView';
@@ -59,10 +60,17 @@ export function Player(): JSX.Element {
     const dt = Math.min(delta, TIME.maxFrameDelta);
     const m = motion.current;
     const { pauseReasons, dispatch, sim } = useGameStore.getState();
-    const frozen = pauseReasons.length > 0 || sim.player.activity === 'counter';
+    const frozen = pauseReasons.length > 0 || sim.player.activity !== 'free';
     const input = frozen ? STILL : readMoveInput();
+    const speed = PLAYER.speed * (anyLow(sim.player.needs) ? NEEDS.slowWalk : 1);
 
-    const step = stepPlayer({ x: playerView.x, z: playerView.z }, playerView.facing, input, dt);
+    const step = stepPlayer(
+      { x: playerView.x, z: playerView.z },
+      playerView.facing,
+      input,
+      dt,
+      speed,
+    );
     playerView.x = step.pos.x;
     playerView.z = step.pos.z;
     playerView.facing = step.facing;
@@ -80,8 +88,7 @@ export function Player(): JSX.Element {
     );
     node.rotation.y = m.yaw;
 
-    const usable = frozen ? [] : INTERACTABLES.filter((i) => isAvailable(i, sim));
-    useUiStore.getState().setFocus(nearestInteractable(step.pos, usable)?.id ?? null);
+    useUiStore.getState().setFocus(frozen ? null : nearestTargetId(step.pos, sim));
 
     m.sinceReport += dt;
     const moved = m.reported.x !== step.pos.x || m.reported.z !== step.pos.z;

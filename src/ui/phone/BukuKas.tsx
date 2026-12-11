@@ -6,7 +6,7 @@ import { averageStars, profitOf } from '../../sim/systems/stats';
 import { useGameStore } from '../../store/gameStore';
 import { StarIcon } from '../components/Icons';
 import { ItemIcon } from '../components/ItemIcon';
-import { formatGameTime, formatRupiah } from '../format';
+import { formatGameTime, formatRupiah, npcName } from '../format';
 
 type Tab = 'today' | 'week' | 'best' | 'customers';
 const TABS: readonly Tab[] = ['today', 'week', 'best', 'customers'];
@@ -48,7 +48,21 @@ export function DaySheet({ stats }: { readonly stats: DayStats }): JSX.Element {
       {stats.changeLost > 0 && (
         <Row label={t('bukuKas.changeLost')} value={minus(stats.changeLost)} />
       )}
+      {stats.ownUse > 0 && <Row label={t('bukuKas.ownUse')} value={minus(stats.ownUse)} />}
+      {stats.debtForgiven > 0 && (
+        <Row label={t('bukuKas.debtForgiven')} value={minus(stats.debtForgiven)} />
+      )}
       <Row label={t('bukuKas.profit')} value={formatRupiah(profitOf(stats))} strong />
+      {(stats.creditSales > 0 || stats.debtCollected > 0) && <div className="h-3" />}
+      {stats.creditSales > 0 && (
+        <Row label={t('bukuKas.creditSales')} value={formatRupiah(stats.creditSales)} />
+      )}
+      {stats.debtCollected > 0 && (
+        <Row label={t('bukuKas.debtCollected')} value={formatRupiah(stats.debtCollected)} />
+      )}
+      {stats.personal > 0 && (
+        <Row label={t('bukuKas.personal')} value={formatRupiah(stats.personal)} />
+      )}
       <div className="h-3" />
       <Row label={t('bukuKas.served')} value={String(stats.served)} />
       <Row label={t('bukuKas.rejected')} value={String(rejected)} />
@@ -204,14 +218,22 @@ function CustomerLog(): JSX.Element {
         <li key={entry.customerId} className="py-2">
           <div className="flex items-center justify-between text-sm">
             <span className="text-ink-soft">
+              {entry.npcId && <span className="font-bold text-ink">{npcName(entry.npcId)} · </span>}
               {t('bukuKas.customerRow', { day: entry.day, time: formatGameTime(entry.at) })}
             </span>
-            <span
-              className={`rounded-full px-2 py-0.5 text-xs font-bold ${
-                entry.outcome === 'served' ? 'bg-paddy-light' : 'bg-terracotta-light'
-              }`}
-            >
-              {t(`bukuKas.outcome.${entry.outcome}`)}
+            <span className="flex gap-1">
+              {entry.onCredit && (
+                <span className="rounded-full bg-cream-dark px-2 py-0.5 text-xs font-bold">
+                  {t('bukuKas.onCredit')}
+                </span>
+              )}
+              <span
+                className={`rounded-full px-2 py-0.5 text-xs font-bold ${
+                  entry.outcome === 'served' ? 'bg-paddy-light' : 'bg-terracotta-light'
+                }`}
+              >
+                {t(`bukuKas.outcome.${entry.outcome}`)}
+              </span>
             </span>
           </div>
           <div className="mt-1 flex items-center gap-1">

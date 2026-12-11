@@ -302,7 +302,7 @@ describe('keyboard shortcuts', () => {
     expect(useGameStore.getState().sim.checkout).not.toBeNull();
     button.remove();
 
-    useUiStore.getState().showReport({ report: buildReport(bareState()), dozedOff: false });
+    useUiStore.getState().showReport({ report: buildReport(bareState()), cause: 'sleep' });
     press('KeyP');
     expect(useUiStore.getState().overlay).toBe('none');
     press('Escape');
@@ -314,7 +314,7 @@ describe('keyboard shortcuts', () => {
 describe('DayReport and SalePops', () => {
   it('shows the day sheet, the dozing note and closes on Lanjut', () => {
     const report = buildReport(bareState());
-    useUiStore.getState().showReport({ report, dozedOff: true });
+    useUiStore.getState().showReport({ report, cause: 'dozeOff' });
     render(<DayReport />);
     expect(screen.getByRole('dialog', { name: `Laporan Hari ke-${report.day}` })).toBeTruthy();
     expect(screen.getByText(id.report.dozed)).toBeTruthy();

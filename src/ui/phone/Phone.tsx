@@ -2,10 +2,11 @@ import type { JSX } from 'react';
 import { t } from '../../i18n';
 import { useGameStore } from '../../store/gameStore';
 import { useUiStore, type PhoneApp } from '../../store/uiStore';
-import { BookIcon, CartIcon } from '../components/Icons';
+import { BookIcon, CartIcon, LedgerIcon } from '../components/Icons';
 import { Sheet } from '../components/Sheet';
 import { Belanja } from './Belanja';
 import { BukuKas } from './BukuKas';
+import { BukuUtang } from './BukuUtang';
 
 function Home(): JSX.Element {
   const openPhone = useUiStore((s) => s.openPhone);
@@ -13,6 +14,7 @@ function Home(): JSX.Element {
   const apps: readonly { id: Exclude<PhoneApp, 'home'>; icon: JSX.Element; tint: string }[] = [
     { id: 'belanja', icon: <CartIcon size={40} />, tint: 'bg-terracotta-light' },
     { id: 'bukuKas', icon: <BookIcon size={40} />, tint: 'bg-paddy-light' },
+    { id: 'bukuUtang', icon: <LedgerIcon size={40} />, tint: 'bg-cream-dark' },
   ];
   return (
     <div className="grid grid-cols-3 gap-4 p-6">
@@ -41,7 +43,7 @@ function Home(): JSX.Element {
   );
 }
 
-/** Pak Darmo's phone: a home screen with Belanja and Buku Kas. The clock waits while it is open. */
+/** Pak Darmo's phone: Belanja, Buku Kas and Buku Utang. The clock waits while it is open. */
 export function Phone(): JSX.Element | null {
   const overlay = useUiStore((s) => s.overlay);
   const app = useUiStore((s) => s.phoneApp);
@@ -57,6 +59,7 @@ export function Phone(): JSX.Element | null {
       {app === 'home' && <Home />}
       {app === 'belanja' && <Belanja />}
       {app === 'bukuKas' && <BukuKas />}
+      {app === 'bukuUtang' && <BukuUtang />}
     </Sheet>
   );
 }

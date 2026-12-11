@@ -1,4 +1,5 @@
 import { useState, type JSX } from 'react';
+import { DUST } from '../../config/game';
 import type { ItemId } from '../../content/items';
 import { t } from '../../i18n';
 import type { Action } from '../../sim/actions';
@@ -7,11 +8,12 @@ import type { CheckoutSession, Customer, GameState } from '../../sim/state';
 import { orderTotal } from '../../sim/systems/customers';
 import { unitsOf } from '../../sim/systems/inventory';
 import { stockableItems } from '../../sim/systems/market';
+import { anyLow } from '../../sim/systems/needs';
 import { useGameStore } from '../../store/gameStore';
 import { useUiStore } from '../../store/uiStore';
 import { BagIcon } from '../components/Icons';
 import { ItemIcon } from '../components/ItemIcon';
-import { formatRupiah } from '../format';
+import { formatRupiah, npcName } from '../format';
 import { useDrag, type DropZone } from './useDrag';
 
 const send = (action: Action): void => useGameStore.getState().dispatch(action);
@@ -43,12 +45,41 @@ function Note({ denom, count }: { readonly denom: Denom; readonly count?: number
   );
 }
 
+function CreditPrompt(): JSX.Element {
+  return (
+    <div className="rounded-xl bg-terracotta-light/50 p-2">
+      <p className="text-sm font-bold">{t('counter.creditAsk')}</p>
+      <div className="mt-1 flex gap-2">
+        <button
+          type="button"
+          onClick={() => send({ type: 'checkout/credit', accept: true })}
+          className="min-h-11 flex-1 rounded-xl bg-teal px-2 text-sm font-bold text-cream"
+        >
+          {t('counter.creditAccept')}
+        </button>
+        <button
+          type="button"
+          onClick={() => send({ type: 'checkout/credit', accept: false })}
+          className="min-h-11 flex-1 rounded-xl bg-cream-dark px-2 text-sm font-bold"
+        >
+          {t('counter.creditRefuse')}
+        </button>
+      </div>
+    </div>
+  );
+}
+
 function CustomerCard({
   customer,
   session,
+  revealed,
+  onReveal,
 }: {
   readonly customer: Customer;
   readonly session: CheckoutSession | null;
+  /** A regular's "yang biasa" has been worked out. */
+  readonly revealed: boolean;
+  readonly onReveal: () => void;
 }): JSX.Element {
   const order = customer.order ?? [];
   const total = orderTotal(order);
@@ -56,31 +87,51 @@ function CustomerCard({
   const share = Math.max(0, Math.min(1, customer.patience / customer.patienceMax));
   const given = session ? denomTotal(session.change) : 0;
   const due = paid - total;
+  const hidden = customer.vague && !revealed;
+  const asking = customer.wantsCredit && session !== null && !session.onCredit;
   return (
     <div className="space-y-2">
       <div className="flex flex-wrap items-center gap-1.5">
+        {customer.npcId && (
+          <span className="rounded-full bg-teal px-2.5 py-0.5 text-sm font-extrabold text-cream">
+            {npcName(customer.npcId)}
+          </span>
+        )}
         <span className="text-sm font-bold text-ink-soft">{t('counter.wants')}:</span>
-        {order.map((line) => {
-          const bagged = session?.bag[line.itemId] ?? 0;
-          const done = bagged === line.qty;
-          return (
-            <span
-              key={line.itemId}
-              className={`flex items-center gap-1 rounded-full py-0.5 pl-1 pr-2.5 text-sm font-bold ${
-                done ? 'bg-paddy-light' : 'bg-white'
-              }`}
+        {hidden && (
+          <>
+            <span className="text-sm font-bold italic">{t('counter.vague')}</span>
+            <button
+              type="button"
+              onClick={onReveal}
+              className="min-h-9 rounded-full bg-white px-3 text-sm font-bold text-teal-dark shadow-sm"
             >
-              <ItemIcon itemId={line.itemId} size={26} />
-              {t(`items.${line.itemId}`)} ×{line.qty}
-              {bagged > 0 && !done && (
-                <span className="text-xs text-ink-soft">
-                  ({bagged}/{line.qty})
-                </span>
-              )}
-              {done && <span aria-hidden>✓</span>}
-            </span>
-          );
-        })}
+              {t('counter.recall')}
+            </button>
+          </>
+        )}
+        {!hidden &&
+          order.map((line) => {
+            const bagged = session?.bag[line.itemId] ?? 0;
+            const done = bagged === line.qty;
+            return (
+              <span
+                key={line.itemId}
+                className={`flex items-center gap-1 rounded-full py-0.5 pl-1 pr-2.5 text-sm font-bold ${
+                  done ? 'bg-paddy-light' : 'bg-white'
+                }`}
+              >
+                <ItemIcon itemId={line.itemId} size={26} />
+                {t(`items.${line.itemId}`)} ×{line.qty}
+                {bagged > 0 && !done && (
+                  <span className="text-xs text-ink-soft">
+                    ({bagged}/{line.qty})
+                  </span>
+                )}
+                {done && <span aria-hidden>✓</span>}
+              </span>
+            );
+          })}
       </div>
       <div
         className="h-2 w-full overflow-hidden rounded-full bg-cream-dark"
@@ -95,6 +146,7 @@ function CustomerCard({
           style={{ width: `${share * 100}%` }}
         />
       </div>
+      {asking && <CreditPrompt />}
       <dl className="grid grid-cols-3 gap-2 text-center text-sm">
         <div className="rounded-xl bg-white px-1 py-1">
           <dt className="text-xs text-ink-soft">{t('counter.total')}</dt>
@@ -103,6 +155,9 @@ function CustomerCard({
         <div className="rounded-xl bg-white px-1 py-1">
           <dt className="text-xs text-ink-soft">{t('counter.paid')}</dt>
           <dd className="flex flex-wrap justify-center gap-0.5">
+            {session?.onCredit && (
+              <span className="text-xs font-bold text-teal-dark">{t('counter.onCredit')}</span>
+            )}
             {customer.tender &&
               DENOMS.filter((d) => (customer.tender?.[d] ?? 0) > 0).map((d) => (
                 <Note key={d} denom={d} count={customer.tender?.[d]} />
@@ -181,6 +236,7 @@ export function CounterView(): JSX.Element | null {
   const sim = useGameStore((s) => s.sim);
   const openPrices = useUiStore((s) => s.openPrices);
   const [picking, setPicking] = useState<ItemId | null>(null);
+  const [revealed, setRevealed] = useState<number | null>(null);
 
   const onDrop = (payload: DragPayload, zone: DropZone | null): void => {
     if (payload.from === 'shelf' && zone === 'kresek') {
@@ -212,14 +268,35 @@ export function CounterView(): JSX.Element | null {
   const bagged = (Object.entries(bag) as [ItemId, number][]).filter(([, n]) => n > 0);
   const tray = session?.change;
   const items = shelfItems(sim);
+  const dusty = sim.shop.dust >= DUST.dirty;
+  const shaky = anyLow(sim.player.needs);
 
   return (
     <section
       className="pointer-events-auto absolute inset-x-0 bottom-0 z-20 mx-auto flex max-h-[64%] max-w-3xl flex-col gap-2 rounded-t-3xl border-t-4 border-terracotta bg-cream/95 px-3 pb-[max(0.6rem,env(safe-area-inset-bottom))] pt-3 shadow-2xl"
       aria-label={t('action.counter')}
     >
+      {(dusty || shaky) && (
+        <div className="flex flex-wrap gap-1.5">
+          {dusty && (
+            <span className="rounded-full bg-[#e8a92a] px-2.5 py-0.5 text-xs font-bold">
+              {t('counter.dusty')}
+            </span>
+          )}
+          {shaky && (
+            <span className="rounded-full bg-terracotta-light px-2.5 py-0.5 text-xs font-bold">
+              {t('counter.shaky')}
+            </span>
+          )}
+        </div>
+      )}
       {customer && session ? (
-        <CustomerCard customer={customer} session={session} />
+        <CustomerCard
+          customer={customer}
+          session={session}
+          revealed={revealed === customer.id}
+          onReveal={() => setRevealed(customer.id)}
+        />
       ) : (
         <p className="py-1 text-center text-sm font-semibold text-ink-soft">
           {!sim.shop.open
@@ -384,11 +461,15 @@ export function CounterView(): JSX.Element | null {
       {picking && <QtyPicker itemId={picking} onClose={() => setPicking(null)} />}
       {ghost && (
         <div
-          className="pointer-events-none fixed z-50 -translate-x-1/2 -translate-y-1/2 rounded-xl bg-cream/90 p-1 shadow-xl"
+          className="pointer-events-none fixed z-50 -translate-x-1/2 -translate-y-1/2"
           style={{ left: ghost.x, top: ghost.y }}
           aria-hidden
         >
-          <ItemIcon itemId={ghost.payload.itemId} size={40} />
+          <div
+            className={`rounded-xl bg-cream/90 p-1 shadow-xl ${shaky ? 'motion-safe:animate-wobble' : ''}`}
+          >
+            <ItemIcon itemId={ghost.payload.itemId} size={40} />
+          </div>
         </div>
       )}
     </section>

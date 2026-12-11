@@ -3,11 +3,13 @@ import type { JSX } from 'react';
 import { CAMERA, RENDER } from '../config/game';
 import { useUiStore } from '../store/uiStore';
 import { CameraRig } from './CameraRig';
+import { Cat } from './Cat';
 import { Customers } from './Customers';
 import { DeliveryProps } from './DeliveryProps';
 import { ShelfGoods } from './ShelfGoods';
 import { GameLoop } from './GameLoop';
 import { Lighting } from './Lighting';
+import { Npcs } from './Npcs';
 import { PerfProbe } from './PerfProbe';
 import { Player } from './Player';
 import { Village } from './Village';
@@ -32,6 +34,8 @@ export function Scene(): JSX.Element {
       <Lighting />
       <Village />
       <Customers />
+      <Npcs />
+      <Cat />
       <DeliveryProps />
       <ShelfGoods />
       {debug && <PerfProbe />}

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { ECONOMY, SHOP } from '../../../config/game';
+import { DUST, ECONOMY, NEEDS, SHOP } from '../../../config/game';
 import { ITEMS } from '../../../content/items';
 import { COUNTER_FACING, COUNTER_SPOT } from '../../../content/village';
 import { addDenoms, denomTotal, emptyDenoms, walletTotal } from '../../money';
@@ -7,7 +7,16 @@ import { applyAction } from '../../reducer';
 import { createInitialState, type GameState } from '../../state';
 import { bareState, withStock } from '../../__tests__/support/fixtures';
 import { unitsOf } from '../inventory';
-import { enterCounter, exchangeMoney, leaveCounter, toggleOpen, unpackBoxes } from '../shop';
+import {
+  enterCounter,
+  exchangeMoney,
+  leaveCounter,
+  sweep,
+  toggleOpen,
+  unpackBoxes,
+  updateDust,
+} from '../shop';
+import { SECONDS_PER_HOUR } from '../../time';
 
 const fresh = createInitialState(4);
 
@@ -33,6 +42,8 @@ describe('counter', () => {
       facing: COUNTER_FACING,
       teleportSeq: fresh.player.teleportSeq + 1,
       activity: 'counter',
+      needs: fresh.player.needs,
+      restUntil: null,
     });
     expect(enterCounter(state).state).toBe(state);
   });
@@ -104,5 +115,38 @@ describe('tukar uang (D-31)', () => {
   it('is reachable through the reducer', () => {
     const { state } = applyAction(fresh, { type: 'money/exchange', at: 'masjid' });
     expect(state.wallet.exchangeUsedDay).toBe(1);
+  });
+});
+
+describe('dust and the sapu lidi', () => {
+  const open = (dust: number): GameState => ({
+    ...fresh,
+    shop: { ...fresh.shop, open: true, dust },
+  });
+
+  it('gathers only while the warung is open', () => {
+    expect(updateDust(fresh, SECONDS_PER_HOUR).state).toBe(fresh);
+    const after = updateDust(open(0), SECONDS_PER_HOUR * 2).state;
+    expect(after.shop.dust).toBeCloseTo(DUST.perHourOpen * 2);
+    expect(updateDust(open(99.9), SECONDS_PER_HOUR).state.shop.dust).toBe(100);
+  });
+
+  it('warns once as the shelves turn dusty', () => {
+    const crossing = updateDust(open(DUST.dirty - 0.1), SECONDS_PER_HOUR);
+    expect(crossing.events).toEqual([{ type: 'toast', key: 'toast.dusty', tone: 'warn' }]);
+    expect(updateDust(crossing.state, SECONDS_PER_HOUR).events).toEqual([]);
+  });
+
+  it('sweeps the shelves clean for a little Energi, but not when already clean', () => {
+    const dusty = open(DUST.dirty);
+    const { state, events } = applyAction(dusty, { type: 'shop/sweep' });
+    expect(state.shop.dust).toBe(0);
+    expect(state.player.needs.energi).toBe(dusty.player.needs.energi - NEEDS.sweepEnergi);
+    expect(events).toEqual([{ type: 'toast', key: 'toast.sweep.done', tone: 'good' }]);
+    const clean = open(DUST.perHourOpen - 1);
+    expect(sweep(clean)).toEqual({
+      state: clean,
+      events: [{ type: 'toast', key: 'toast.sweep.clean', tone: 'info' }],
+    });
   });
 });

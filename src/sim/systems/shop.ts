@@ -1,9 +1,11 @@
-import { ECONOMY } from '../../config/game';
+import { DUST, ECONOMY, NEEDS } from '../../config/game';
 import { COUNTER_FACING, COUNTER_SPOT, type ExchangePlace } from '../../content/village';
 import { refuse, toast, type SimResult } from '../events';
 import { addDenoms, denomTotal, pay } from '../money';
 import type { BoxLine, DeliveredBox, GameState } from '../state';
+import { SECONDS_PER_HOUR } from '../time';
 import { addBatch, expiryFor, roomFor } from './inventory';
+import { restore } from './needs';
 
 export function toggleOpen(state: GameState): SimResult {
   const open = !state.shop.open;
@@ -83,5 +85,24 @@ export function exchangeMoney(state: GameState, place: ExchangePlace): SimResult
         amount: denomTotal(bundle),
       }),
     ],
+  };
+}
+
+/** Dust settles on the shelves while the warung is open; customers notice past DUST.dirty. */
+export function updateDust(state: GameState, gameDtSec: number): SimResult {
+  if (!state.shop.open) return { state, events: [] };
+  const before = state.shop.dust;
+  const dust = Math.min(100, before + (DUST.perHourOpen * gameDtSec) / SECONDS_PER_HOUR);
+  const events = before < DUST.dirty && dust >= DUST.dirty ? [toast('toast.dusty', 'warn')] : [];
+  return { state: { ...state, shop: { ...state.shop, dust } }, events };
+}
+
+/** A sweep with the sapu lidi: clean shelves for a little Energi. */
+export function sweep(state: GameState): SimResult {
+  if (state.shop.dust < DUST.perHourOpen) return refuse(state, 'toast.sweep.clean');
+  const swept = restore(state, { energi: -NEEDS.sweepEnergi });
+  return {
+    state: { ...swept, shop: { ...swept.shop, dust: 0 } },
+    events: [toast('toast.sweep.done', 'good')],
   };
 }

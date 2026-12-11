@@ -2,14 +2,17 @@ import { describe, expect, it } from 'vitest';
 import type { Action } from '../actions';
 import { createInitialState, type GameState } from '../state';
 import { secondsIntoDay } from '../time';
+import { selfCare } from './support/bot';
 import { hashState } from './support/hash';
 import { runSim, type Policy } from './support/run';
 
-/** Sleeps at 22:00, except every third day when it stays up and dozes off. */
-const nightOwlPolicy: Policy = (state: GameState): readonly Action[] =>
-  state.clock.day % 3 !== 0 && secondsIntoDay(state.clock) >= 22 * 3600
-    ? [{ type: 'player/sleep' }]
-    : [];
+/** Eats and rests as needed and sleeps at 22:00, except every third day when it dozes off. */
+const nightOwlPolicy: Policy = (state: GameState): readonly Action[] => [
+  ...selfCare(state),
+  ...(state.clock.day % 3 !== 0 && secondsIntoDay(state.clock) >= 22 * 3600
+    ? [{ type: 'player/sleep' } as const]
+    : []),
+];
 
 const TICKS = 70_000;
 

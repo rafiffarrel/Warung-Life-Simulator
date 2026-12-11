@@ -1,5 +1,6 @@
-import { CUSTOMERS, REPUTATION, SERVICE } from '../../config/game';
+import { CUSTOMERS, DEBT, DUST, REPUTATION, SERVICE, SOCIAL } from '../../config/game';
 import { ITEMS, type ItemId } from '../../content/items';
+import { NPCS } from '../../content/npcs';
 import { refuse, toast, type SimEvent, type SimResult } from '../events';
 import {
   addDenom,
@@ -8,12 +9,15 @@ import {
   emptyDenoms,
   exactNotes,
   subtractDenoms,
+  tenderFor,
   type Denom,
 } from '../money';
 import { withRng } from '../rng';
 import type { CheckoutSession, Customer, GameState, SaleLine } from '../state';
+import { orderTotal, sendHome, tenderStyle } from './customers';
+import { writeDebt } from './debt';
 import { takeUnits, unitsOf } from './inventory';
-import { orderTotal, sendHome } from './customers';
+import { changeAffinity } from './social';
 import { addToday, changeReputation, recordItemSale } from './stats';
 
 function sessionCustomer(
@@ -41,6 +45,7 @@ export function startCheckout(state: GameState): GameState {
     change: emptyDenoms(),
     elapsed: 0,
     askedExact: false,
+    onCredit: false,
   });
 }
 
@@ -81,8 +86,10 @@ export function bagRemove(state: GameState, itemId: ItemId, qty: number): SimRes
 }
 
 export function changeAdd(state: GameState, denom: Denom): SimResult {
-  const session = state.checkout;
-  if (!session) return refuse(state, 'toast.noCustomer');
+  const found = sessionCustomer(state);
+  if (!found) return refuse(state, 'toast.noCustomer');
+  const { session, customer } = found;
+  if (!customer.tender) return refuse(state, 'toast.credit.noChange');
   if (state.wallet.drawer[denom] - session.change[denom] <= 0) return refuse(state, 'toast.noNote');
   return {
     state: withSession(state, { ...session, change: addDenom(session.change, denom, 1) }),
@@ -102,7 +109,7 @@ export function changeRemove(state: GameState, denom: Denom): SimResult {
 /** "Minta uang pas" (D-31): the customer may dig out exact money, at a cost in patience. */
 export function askExact(state: GameState): SimResult {
   const found = sessionCustomer(state);
-  if (!found || found.session.askedExact) return { state, events: [] };
+  if (!found || found.session.askedExact || !found.customer.tender) return { state, events: [] };
   const { session, customer } = found;
   const total = orderTotal(customer.order ?? []);
   const asked = withSession(state, { ...session, askedExact: true });
@@ -175,13 +182,52 @@ export function checkService(session: CheckoutSession, customer: Customer): Serv
   };
 }
 
-export function starsFor(check: ServiceCheck): number {
+/** Stars for a checkout; a dusty warung costs one more (DUST.dirty). */
+export function starsFor(check: ServiceCheck, dusty = false): number {
   const stars =
     5 -
     check.slowStars -
     Math.min(check.wrongLines, SERVICE.maxWrongLinePenalty) -
-    (check.shortChange ? SERVICE.shortChangeStars : 0);
+    (check.shortChange ? SERVICE.shortChangeStars : 0) -
+    (dusty ? DUST.dirtyStars : 0);
   return Math.min(5, Math.max(1, stars));
+}
+
+export const isDusty = (state: GameState): boolean => state.shop.dust >= DUST.dirty;
+
+/**
+ * "Dicatat dulu ya, Pak?" Writing it in the Buku Utang keeps the sale; saying
+ * no hurts, and the resident either finds the cash after all or walks off.
+ */
+export function answerCredit(state: GameState, accept: boolean): SimResult {
+  const found = sessionCustomer(state);
+  if (!found) return { state, events: [] };
+  const { session, customer } = found;
+  const { npcId } = customer;
+  if (!npcId || !customer.wantsCredit || session.onCredit) return { state, events: [] };
+  if (accept) {
+    return {
+      state: withSession(state, { ...session, onCredit: true }),
+      events: [toast('toast.credit.accepted', 'info', { npc: npcId })],
+    };
+  }
+  const refused = changeAffinity(state, npcId, SOCIAL.refuseCredit);
+  const { value, rng } = withRng(refused.rng, (r) => ({
+    pays: r.chance(DEBT.payAfterRefusal),
+    style: tenderStyle(r),
+  }));
+  if (!value.pays) return sendHome({ ...refused, rng }, customer.id, 'credit');
+  const tender = tenderFor(orderTotal(customer.order ?? []), value.style);
+  return {
+    state: {
+      ...refused,
+      rng,
+      customers: refused.customers.map((c) =>
+        c.id === customer.id ? { ...c, wantsCredit: false, tender } : c,
+      ),
+    },
+    events: [toast('toast.credit.paysCash', 'info', { npc: npcId })],
+  };
 }
 
 /** Hands over the kresek and the change, takes the money and rates the service. */
@@ -189,6 +235,7 @@ export function confirmCheckout(state: GameState): SimResult {
   const found = sessionCustomer(state);
   if (!found) return refuse(state, 'toast.noCustomer');
   const { session, customer } = found;
+  if (customer.wantsCredit && !session.onCredit) return refuse(state, 'toast.credit.answer');
   const check = checkService(session, customer);
   if (check.delivered.length === 0) return refuse(state, 'toast.bagEmpty');
 
@@ -197,8 +244,9 @@ export function confirmCheckout(state: GameState): SimResult {
     return refuse(withSession(state, { ...session, change: emptyDenoms() }), 'toast.noNote');
   }
 
+  const honesty = customer.npcId ? NPCS[customer.npcId].personality.honesty : CUSTOMERS.honesty;
   const { value: honest, rng } = withRng(state.rng, (r) =>
-    check.overChange > 0 ? r.chance(CUSTOMERS.honesty) : false,
+    check.overChange > 0 ? r.chance(honesty) : false,
   );
   const returned = honest ? exactNotes(check.overChange) : emptyDenoms();
   const drawer = addDenoms(addDenoms(afterChange, customer.tender ?? emptyDenoms()), returned);
@@ -213,9 +261,12 @@ export function confirmCheckout(state: GameState): SimResult {
     cogs += taken.cost;
     next = recordItemSale(next, line.itemId, line.qty, line.qty * line.price, taken.cost);
   }
-  next = { ...next, shop: { ...next.shop, shelf } };
+  next = {
+    ...next,
+    shop: { ...next.shop, shelf, dust: Math.min(100, next.shop.dust + DUST.perSale) },
+  };
 
-  const stars = starsFor(check);
+  const stars = starsFor(check, isDusty(state));
   const lost = honest ? 0 : check.overChange;
   next = changeReputation(
     next,
@@ -227,11 +278,22 @@ export function confirmCheckout(state: GameState): SimResult {
     served: 1,
     starsTotal: stars,
     changeLost: lost,
+    creditSales: session.onCredit ? check.amount : 0,
   });
+  if (customer.npcId) {
+    const delta = stars >= 4 ? SOCIAL.servedWell : stars <= 2 ? SOCIAL.servedBadly : 0;
+    next = changeAffinity(next, customer.npcId, delta);
+    if (session.onCredit) next = writeDebt(next, customer.npcId, check.delivered, check.amount);
+  }
 
   const events: SimEvent[] = [
     { type: 'sale', customerId: customer.id, amount: check.amount, stars },
   ];
+  if (session.onCredit && customer.npcId) {
+    events.push(
+      toast('toast.credit.written', 'info', { npc: customer.npcId, amount: check.amount }),
+    );
+  }
   if (check.shortChange) events.push(toast('toast.change.short', 'warn'));
   else if (check.overChange > 0) {
     events.push(
@@ -240,6 +302,10 @@ export function confirmCheckout(state: GameState): SimResult {
         : toast('toast.change.lost', 'warn', { amount: lost }),
     );
   }
-  const left = sendHome(next, customer.id, 'served', { amount: check.amount, stars });
+  const left = sendHome(next, customer.id, 'served', {
+    amount: check.amount,
+    stars,
+    onCredit: session.onCredit,
+  });
   return { state: left.state, events: [...events, ...left.events] };
 }

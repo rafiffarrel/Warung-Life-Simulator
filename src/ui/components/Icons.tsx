@@ -122,3 +122,46 @@ export function CloseIcon({ size = 20, className }: IconProps): JSX.Element {
     </svg>
   );
 }
+
+/** The Buku Utang: a small notebook with a pencil. */
+export function LedgerIcon({ size = 30, className }: IconProps): JSX.Element {
+  return (
+    <svg width={size} height={size} viewBox="0 0 32 32" aria-hidden className={className}>
+      <rect
+        x="6"
+        y="4"
+        width="17"
+        height="24"
+        rx="2"
+        fill="#e08a63"
+        stroke="#2b2420"
+        strokeWidth="2"
+      />
+      <path d="M10 10h9M10 14h9M10 18h6" stroke="#f4e9d4" strokeWidth="1.8" strokeLinecap="round" />
+      <path
+        d="M27 8l-6 15-2.5 2 .4-3.2 6-15z"
+        fill="#f2b632"
+        stroke="#2b2420"
+        strokeWidth="1.6"
+        strokeLinejoin="round"
+      />
+    </svg>
+  );
+}
+
+/** A bowl of rice, for eating and drinking. */
+export function BowlIcon({ size = 24, className }: IconProps): JSX.Element {
+  return (
+    <svg width={size} height={size} viewBox="0 0 32 32" aria-hidden className={className}>
+      <path d="M7 15a9 6 0 0 1 18 0z" fill="#faf6ee" stroke="#2b2420" strokeWidth="1.8" />
+      <path
+        d="M4 15h24a12 10 0 0 1-24 0z"
+        fill="#2f8f8a"
+        stroke="#2b2420"
+        strokeWidth="2"
+        strokeLinejoin="round"
+      />
+      <path d="M11 27h10" stroke="#2b2420" strokeWidth="2" strokeLinecap="round" />
+    </svg>
+  );
+}

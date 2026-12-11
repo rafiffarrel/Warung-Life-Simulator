@@ -1,38 +1,36 @@
-import { CUSTOMERS, DEMAND, REPUTATION, SHOP } from '../../config/game';
+import { CUSTOMERS, DEMAND, REPUTATION, SHOP, SOCIAL } from '../../config/game';
 import { ITEMS, type ItemDef, type ItemId, type TimeCurve } from '../../content/items';
+import { NPC_IDS, NPCS, type NpcDef, type NpcId } from '../../content/npcs';
 import { CUSTOMER_ORIGINS, QUEUE_SPOTS } from '../../content/village';
 import { toast, type RejectReason, type SimEvent, type SimResult } from '../events';
 import { tenderFor, type TenderStyle } from '../money';
 import { poisson, withRng, type Rng } from '../rng';
-import { NAV_GRID } from '../spatial/navGrid';
-import { findPath } from '../spatial/pathfinding';
 import type {
   Customer,
   CustomerOutcome,
   GameState,
+  NpcState,
   OrderLine,
   SaleLine,
   Shelf,
   Vec2,
 } from '../state';
 import { SECONDS_PER_HOUR, secondsIntoDay } from '../time';
-import { moveToward } from './delivery';
-import { unitsOf } from './inventory';
 import { stockableItems } from './market';
+import { cachedRoute, headingOf, moveToward, walkAlong } from './movement';
+import { isWalking } from './npcSchedule';
+import { unitsOf } from './inventory';
 import { priceBand, purchaseChance } from './pricing';
-import { addToday, changeReputation, logCustomer } from './stats';
+import { changeAffinity } from './social';
+import { addToday, changeReputation, logCustomer, type DayCounter } from './stats';
 
 // ---------------------------------------------------------------------------
-// Paths: the grid never changes, so routes between fixed spots are memoized.
+// Paths
 
-const pathCache = new Map<string, readonly Vec2[]>();
-
-function cachedPath(key: string, from: Vec2, to: Vec2): readonly Vec2[] {
-  const hit = pathCache.get(key);
-  if (hit) return hit;
-  const path = findPath(NAV_GRID, from, to) ?? [from, to];
-  pathCache.set(key, path);
-  return path;
+/** Where a customer walks in from and back to, with a stable name for the route cache. */
+export interface Home {
+  readonly key: string;
+  readonly pos: Vec2;
 }
 
 const originAt = (index: number): Vec2 =>
@@ -40,39 +38,23 @@ const originAt = (index: number): Vec2 =>
 const spotAt = (slot: number): Vec2 =>
   QUEUE_SPOTS[Math.max(0, Math.min(slot, QUEUE_SPOTS.length - 1))] ?? { x: 0, z: 0 };
 
-/** Route from a customer origin to a queue place. */
-export function pathToQueue(origin: number, slot: number): readonly Vec2[] {
-  return cachedPath(`in:${origin}:${slot}`, originAt(origin), spotAt(slot));
+/** A generic villager's home: one of the customer origins. */
+export const originHome = (index: number): Home => ({ key: `o${index}`, pos: originAt(index) });
+
+/** A resident shopping from wherever their schedule has them standing. */
+export const residentHome = (npcId: NpcId, npc: NpcState): Home => ({
+  key: `${npcId}@${npc.at}`,
+  pos: npc.pos,
+});
+
+/** Route from a customer's home to a queue place. */
+export function pathToQueue(home: Home, slot: number): readonly Vec2[] {
+  return cachedRoute(`in:${home.key}:${slot}`, home.pos, spotAt(slot));
 }
 
-/** Route from a queue place back to where the customer came from. */
-export function pathHome(slot: number, origin: number): readonly Vec2[] {
-  return cachedPath(`out:${slot}:${origin}`, spotAt(slot), originAt(origin));
-}
-
-/** Heading for movement along (dx, dz); 0 faces south like the player. */
-export const headingOf = (dx: number, dz: number): number => Math.atan2(dx, dz);
-
-/** Walks `dist` metres along `path` starting at waypoint `idx`. */
-export function followPath(
-  pos: Vec2,
-  path: readonly Vec2[],
-  idx: number,
-  dist: number,
-): { pos: Vec2; idx: number; done: boolean } {
-  let p = pos;
-  let i = idx;
-  let left = dist;
-  while (i < path.length) {
-    const target = path[i];
-    if (!target) break;
-    const step = moveToward(p, target, left);
-    left -= Math.hypot(step.pos.x - p.x, step.pos.z - p.z);
-    p = step.pos;
-    if (!step.arrived) break;
-    i += 1;
-  }
-  return { pos: p, idx: i, done: i >= path.length };
+/** Route from a queue place back home. */
+export function pathHome(slot: number, home: Home): readonly Vec2[] {
+  return cachedRoute(`out:${slot}:${home.key}`, spotAt(slot), home.pos);
 }
 
 // ---------------------------------------------------------------------------
@@ -119,19 +101,76 @@ export function patienceFor(reputation: number): number {
 /** Customers still taking up a place in the queue. */
 export const inQueue = (c: Customer): boolean => c.phase !== 'leaving';
 
-function createCustomer(rng: Rng, state: GameState, id: number, slot: number): Customer {
-  const origin = Math.floor(rng.next() * CUSTOMER_ORIGINS.length);
+/** What a resident comes in for: their usual items, weighted by how much they like each. */
+export function sampleResidentWants(
+  rng: Rng,
+  def: NpcDef,
+  hour: number,
+  items: readonly ItemDef[],
+): OrderLine[] {
+  const stockable = new Set(items.map((i) => i.id));
+  const pool = def.prefs.filter((p) => stockable.has(p.itemId));
+  if (pool.length === 0) return sampleWants(rng, hour, items);
+  const lineCount = rng.weighted(weightsOf(CUSTOMERS.lineCountWeights));
+  const wants: OrderLine[] = [];
+  for (let n = 0; n < lineCount && pool.length > 0; n += 1) {
+    const pref = rng.weighted(pool.map((p) => [p, p.weight] as const));
+    pool.splice(pool.indexOf(pref), 1);
+    wants.push({ itemId: pref.itemId, qty: rng.weighted(weightsOf(CUSTOMERS.qtyWeights)) });
+  }
+  return wants;
+}
+
+/** A resident free to drop by: outside, not busy or on the way somewhere, and not yet today. */
+export function canShop(state: GameState, npcId: NpcId): boolean {
+  const npc = state.npcs[npcId];
+  return (
+    !npc.indoors &&
+    !npc.busy &&
+    !npc.shopping &&
+    !isWalking(npc) &&
+    npc.lastShopDay !== state.clock.day
+  );
+}
+
+/** Picks the resident behind the next arrival, or null for a generic villager. */
+function pickResident(rng: Rng, state: GameState, taken: ReadonlySet<NpcId>): NpcId | null {
+  if (!rng.chance(SOCIAL.namedShare)) return null;
+  const eligible = NPC_IDS.filter((id) => !taken.has(id) && canShop(state, id));
+  if (eligible.length === 0) return null;
+  return rng.weighted(eligible.map((id) => [id, NPCS[id].shopWeight] as const));
+}
+
+function createCustomer(
+  rng: Rng,
+  state: GameState,
+  id: number,
+  slot: number,
+  npcId: NpcId | null,
+): Customer {
   const look = Math.floor(rng.next() * 0x7fffffff);
-  const wants = sampleWants(rng, hourOf(state), stockableItems());
-  const path = pathToQueue(origin, slot);
-  const start = path[0] ?? originAt(origin);
-  const patienceMax = patienceFor(state.reputation);
+  const def = npcId ? NPCS[npcId] : null;
+  const npc = npcId ? state.npcs[npcId] : null;
+  const home =
+    npcId && npc
+      ? residentHome(npcId, npc)
+      : originHome(Math.floor(rng.next() * CUSTOMER_ORIGINS.length));
+  const wants = def
+    ? sampleResidentWants(rng, def, hourOf(state), stockableItems())
+    : sampleWants(rng, hourOf(state), stockableItems());
+  const path = pathToQueue(home, slot);
+  const patienceMax = patienceFor(state.reputation) * (def?.personality.patience ?? 1);
+  const vague =
+    npc !== null && npc.affinity >= SOCIAL.vagueMinAffinity && rng.chance(SOCIAL.vagueChance);
+  const wantsCredit = def !== null && rng.chance(def.creditChance);
   return {
     id,
     look,
-    origin,
+    npcId,
+    home: home.pos,
+    homeKey: home.key,
     phase: 'walkingIn',
-    pos: start,
+    pos: path[0] ?? home.pos,
     facing: 0,
     path,
     pathIdx: 1,
@@ -139,6 +178,8 @@ function createCustomer(rng: Rng, state: GameState, id: number, slot: number): C
     wants,
     order: null,
     tender: null,
+    vague,
+    wantsCredit,
     patience: patienceMax,
     patienceMax,
   };
@@ -151,20 +192,30 @@ export function spawnCustomers(state: GameState, gameDtSec: number): SimResult {
   const { value, rng } = withRng(state.rng, (r) => {
     const count = poisson(r, expected);
     const created: Customer[] = [];
+    const taken = new Set<NpcId>();
     let queued = state.customers.filter(inQueue).length;
     let nextId = state.nextId;
     for (let n = 0; n < count && queued < SHOP.queueSlots; n += 1) {
-      created.push(createCustomer(r, state, nextId, queued));
+      const npcId = pickResident(r, state, taken);
+      if (npcId) taken.add(npcId);
+      created.push(createCustomer(r, state, nextId, queued, npcId));
       nextId += 1;
       queued += 1;
     }
     return { created, nextId };
   });
   if (value.created.length === 0) return { state: { ...state, rng }, events: [] };
+  const npcs = { ...state.npcs };
+  for (const c of value.created) {
+    if (c.npcId) {
+      npcs[c.npcId] = { ...npcs[c.npcId], shopping: true, lastShopDay: state.clock.day };
+    }
+  }
   return {
     state: {
       ...state,
       rng,
+      npcs,
       nextId: value.nextId,
       customers: [...state.customers, ...value.created],
     },
@@ -179,13 +230,14 @@ const OUTCOME_REP: Readonly<Record<RejectReason, number>> = {
   price: REPUTATION.priceReject,
   stockout: REPUTATION.leftEmpty,
   patience: REPUTATION.leftImpatient,
+  credit: 0,
 };
 
-const OUTCOME_COUNTER = {
+const OUTCOME_COUNTER: Readonly<Partial<Record<RejectReason, DayCounter>>> = {
   price: 'rejectedPrice',
   stockout: 'rejectedStockout',
   patience: 'rejectedPatience',
-} as const;
+};
 
 /**
  * Sends a customer home: frees their queue place, closes their checkout and
@@ -195,12 +247,12 @@ export function sendHome(
   state: GameState,
   customerId: number,
   outcome: CustomerOutcome,
-  detail: { amount?: number; stars?: number; repDelta?: number } = {},
+  detail: { amount?: number; stars?: number; repDelta?: number; onCredit?: boolean } = {},
 ): SimResult {
-  const { amount = 0, stars = null } = detail;
+  const { amount = 0, stars = null, onCredit = false } = detail;
   const leaver = state.customers.find((c) => c.id === customerId);
   if (!leaver || leaver.phase === 'leaving') return { state, events: [] };
-  const route = pathHome(leaver.slot, leaver.origin);
+  const route = pathHome(leaver.slot, { key: leaver.homeKey, pos: leaver.home });
   const customers = state.customers.map((c): Customer => {
     if (c.id === customerId) {
       return { ...c, phase: 'leaving', path: [c.pos, ...route.slice(1)], pathIdx: 1, slot: -1 };
@@ -214,6 +266,8 @@ export function sendHome(
   };
   next = logCustomer(next, {
     customerId,
+    npcId: leaver.npcId,
+    onCredit,
     day: state.clock.day,
     at: state.clock.t,
     outcome,
@@ -223,7 +277,11 @@ export function sendHome(
   });
   if (outcome === 'served') return { state: next, events: [] };
   next = changeReputation(next, detail.repDelta ?? OUTCOME_REP[outcome]);
-  next = addToday(next, { [OUTCOME_COUNTER[outcome]]: 1 });
+  const counter = OUTCOME_COUNTER[outcome];
+  if (counter) next = addToday(next, { [counter]: 1 });
+  if (outcome === 'patience' && leaver.npcId) {
+    next = changeAffinity(next, leaver.npcId, SOCIAL.servedBadly);
+  }
   const events: SimEvent[] = [
     { type: 'customer/rejected', customerId, reason: outcome },
     toast(`toast.left.${outcome}`, 'warn'),
@@ -247,12 +305,29 @@ export interface ResolvedOrder {
  * another item of the same category, short lines shrink to what's left, and
  * each line passes a price check.
  */
+/** How a customer weighs prices: residents differ in thrift, and friends forgive a little more. */
+export interface Buyer {
+  readonly sensitivity: number;
+  readonly affinity: number;
+}
+
+export const GENERIC_BUYER: Buyer = { sensitivity: 1, affinity: 0 };
+
+export function buyerOf(state: GameState, customer: Customer): Buyer {
+  if (!customer.npcId) return GENERIC_BUYER;
+  return {
+    sensitivity: NPCS[customer.npcId].personality.priceSensitivity,
+    affinity: state.npcs[customer.npcId].affinity,
+  };
+}
+
 export function resolveOrder(
   rng: Rng,
   wants: readonly OrderLine[],
   shelf: Shelf,
   prices: Readonly<Record<ItemId, number>>,
   reputation: number,
+  buyer: Buyer = GENERIC_BUYER,
 ): ResolvedOrder {
   const reserved = new Map<ItemId, number>();
   const chosen = new Set<ItemId>(wants.map((w) => w.itemId));
@@ -281,7 +356,7 @@ export function resolveOrder(
     }
     const price = prices[itemId];
     const ref = ITEMS[itemId].refPrice;
-    if (!rng.chance(purchaseChance(price, ref, reputation))) {
+    if (!rng.chance(purchaseChance(price, ref, reputation, buyer.affinity, buyer.sensitivity))) {
       priceRejected += 1;
       if (priceBand(price, ref) === 'mahal' || priceBand(price, ref) === 'kemahalan')
         overpriced += 1;
@@ -299,6 +374,10 @@ export const orderTotal = (order: readonly SaleLine[]): number =>
 
 const TENDER_STYLES: readonly TenderStyle[] = ['exact', 'smallest', 'nextUp', 'big'];
 
+/** How a customer pays cash, drawn from CUSTOMERS.tenderOdds. */
+export const tenderStyle = (rng: Rng): TenderStyle =>
+  rng.weighted(TENDER_STYLES.map((s) => [s, CUSTOMERS.tenderOdds[s]] as const));
+
 /** The front customer reaches the counter: their order and cash are fixed now. */
 function arriveAtCounter(state: GameState, customer: Customer): SimResult {
   const { value, rng } = withRng(state.rng, (r) => {
@@ -308,9 +387,9 @@ function arriveAtCounter(state: GameState, customer: Customer): SimResult {
       state.shop.shelf,
       state.shop.prices,
       state.reputation,
+      buyerOf(state, customer),
     );
-    const style = r.weighted(TENDER_STYLES.map((s) => [s, CUSTOMERS.tenderOdds[s]] as const));
-    return { resolved, style };
+    return { resolved, style: tenderStyle(r) };
   });
   const { order, priceRejected, overpriced } = value.resolved;
   const withRngState: GameState = { ...state, rng };
@@ -332,7 +411,7 @@ function arriveAtCounter(state: GameState, customer: Customer): SimResult {
             phase: 'atCounter',
             facing: 0,
             order,
-            tender: tenderFor(orderTotal(order), value.style),
+            tender: c.wantsCredit ? null : tenderFor(orderTotal(order), value.style),
           }
         : c,
     ),
@@ -353,13 +432,9 @@ function walk(c: Customer, dist: number): Customer {
   switch (c.phase) {
     case 'walkingIn':
     case 'leaving': {
-      const step = followPath(c.pos, c.path, c.pathIdx, dist);
-      const moved = step.pos !== c.pos;
-      const facing = moved ? headingOf(step.pos.x - c.pos.x, step.pos.z - c.pos.z) : c.facing;
-      if (c.phase === 'walkingIn' && step.done) {
-        return { ...c, pos: step.pos, facing, pathIdx: step.idx, phase: 'queueing' };
-      }
-      return { ...c, pos: step.pos, facing, pathIdx: step.idx };
+      const step = walkAlong(c, dist);
+      const walked = { ...c, pos: step.pos, facing: step.facing, pathIdx: step.pathIdx };
+      return c.phase === 'walkingIn' && step.done ? { ...walked, phase: 'queueing' } : walked;
     }
     case 'queueing': {
       const spot = spotAt(c.slot);
@@ -384,16 +459,21 @@ export function updateCustomers(state: GameState, realDt: number): SimResult {
   const dist = CUSTOMERS.walkSpeed * realDt;
   const drain = state.player.activity === 'counter' ? 1 : CUSTOMERS.unattendedDrain;
 
-  const moved = state.customers
+  const walked = state.customers
     .map((c) => walk(c, dist))
     .map((c) =>
       c.phase === 'queueing' || c.phase === 'atCounter'
         ? { ...c, patience: c.patience - realDt * drain }
         : c,
-    )
-    .filter((c) => !(c.phase === 'leaving' && c.pathIdx >= c.path.length));
+    );
+  const gone = (c: Customer): boolean => c.phase === 'leaving' && c.pathIdx >= c.path.length;
+  const moved = walked.filter((c) => !gone(c));
+  const npcs = { ...state.npcs };
+  for (const c of walked) {
+    if (c.npcId && gone(c)) npcs[c.npcId] = { ...npcs[c.npcId], shopping: false };
+  }
 
-  let result: SimResult = { state: { ...state, customers: moved }, events: [] };
+  let result: SimResult = { state: { ...state, customers: moved, npcs }, events: [] };
   const events: SimEvent[] = [];
   for (const c of moved) {
     if (inQueue(c) && c.phase !== 'walkingIn' && c.patience <= 0) {

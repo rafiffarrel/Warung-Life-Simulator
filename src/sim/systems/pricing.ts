@@ -9,17 +9,22 @@ const clamp = (value: number, min: number, max: number): number =>
 
 /**
  * Chance that a customer accepts a line at `price` (brief §5.3, retuned in D-56):
- * cheaper than fair helps a little, dearer hurts quickly; reputation and
- * friendship shift the whole curve.
+ * cheaper than fair helps a little, dearer hurts quickly; thrifty residents
+ * feel the gap more, and reputation and friendship shift the whole curve.
  */
 export function purchaseChance(
   price: Rupiah,
   refPrice: Rupiah,
   reputation: number,
   affinity = 0,
+  sensitivity = 1,
 ): number {
   const ratio = price / refPrice;
-  const base = clamp(PRICING.intercept - PRICING.slope * ratio, PRICING.baseMin, PRICING.baseMax);
+  const base = clamp(
+    PRICING.atFair - PRICING.slope * sensitivity * (ratio - 1),
+    PRICING.baseMin,
+    PRICING.baseMax,
+  );
   const social =
     (reputation - PRICING.repCenter) / PRICING.repDivisor + affinity / PRICING.affinityDivisor;
   return clamp(base + social, PRICING.pMin, PRICING.pMax);

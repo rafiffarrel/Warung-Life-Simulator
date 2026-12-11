@@ -1,3 +1,4 @@
+import type { NpcId } from '../content/npcs';
 import type { TextKey, TextVars } from '../i18n';
 import type { Rupiah } from './money';
 import type { DayIndex, DayReport, EntityId, GameState, Weather } from './state';
@@ -5,7 +6,9 @@ import type { DayIndex, DayReport, EntityId, GameState, Weather } from './state'
 export type ToastKey = Extract<TextKey, `toast.${string}`>;
 export type ToastTone = 'info' | 'good' | 'warn';
 
-export type RejectReason = 'price' | 'stockout' | 'patience';
+export type RejectReason = 'price' | 'stockout' | 'patience' | 'credit';
+
+export type DayEndCause = 'sleep' | 'dozeOff' | 'faint';
 
 /** Everything the sim reports back to the UI, audio and save layers. */
 export type SimEvent =
@@ -18,7 +21,7 @@ export type SimEvent =
   | {
       readonly type: 'day/ended';
       readonly day: DayIndex;
-      readonly cause: 'sleep' | 'dozeOff';
+      readonly cause: DayEndCause;
       readonly report: DayReport;
     }
   | { readonly type: 'weather/changed'; readonly weather: Weather }
@@ -34,7 +37,11 @@ export type SimEvent =
       readonly reason: RejectReason;
     }
   | { readonly type: 'customer/atCounter'; readonly customerId: EntityId }
-  | { readonly type: 'delivery/arrived'; readonly orderId: EntityId };
+  | { readonly type: 'delivery/arrived'; readonly orderId: EntityId }
+  /** A chat started: the UI opens the dialogue sheet on this node. */
+  | { readonly type: 'dialogue'; readonly npcId: NpcId; readonly nodeId: string }
+  /** A resident's reply inside an open chat. */
+  | { readonly type: 'npc/said'; readonly npcId: NpcId; readonly key: TextKey };
 
 export interface SimResult {
   readonly state: GameState;

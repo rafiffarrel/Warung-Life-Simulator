@@ -18,9 +18,15 @@ const config: Config = {
           '75%': { opacity: '1', transform: 'translateY(-10px)' },
           '100%': { opacity: '0', transform: 'translateY(-24px)' },
         },
+        wobble: {
+          '0%, 100%': { transform: 'translate(0, 0) rotate(0deg)' },
+          '25%': { transform: 'translate(-3px, 1px) rotate(-6deg)' },
+          '75%': { transform: 'translate(3px, -1px) rotate(6deg)' },
+        },
       },
       animation: {
         'sale-pop': 'sale-pop 1.8s ease-out forwards',
+        wobble: 'wobble 0.35s ease-in-out infinite',
       },
       fontFamily: {
         sans: ['ui-rounded', '"SF Pro Rounded"', 'system-ui', '"Segoe UI"', 'Roboto', 'sans-serif'],

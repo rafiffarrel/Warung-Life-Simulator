@@ -10,6 +10,7 @@ import {
   addLampPoles,
   addLapangan,
   addPond,
+  addBaleBale,
   addPosRonda,
   addRoads,
   addSawah,
@@ -88,6 +89,7 @@ export function buildVillageMeshes(materials: WorldMaterials): VillageMeshes {
   addPond(statics);
   addLapangan(statics);
   addPosRonda(statics);
+  addBaleBale(statics);
   addLampPoles(statics);
   addFlagpole(statics);
   for (const building of BUILDINGS) {

@@ -57,7 +57,7 @@ export interface BuildingDef {
   };
 }
 
-export type FurnitureKind = 'counter' | 'shelfRack' | 'bed' | 'table';
+export type FurnitureKind = 'counter' | 'shelfRack' | 'bed' | 'table' | 'broom';
 
 export interface FurnitureDef {
   readonly id: string;
@@ -92,7 +92,9 @@ interface InteractableBase {
 }
 
 export type InteractableDef =
-  | (InteractableBase & { readonly kind: 'bed' | 'counter' | 'boxes' })
+  | (InteractableBase & {
+      readonly kind: 'bed' | 'counter' | 'boxes' | 'meal' | 'rest' | 'broom';
+    })
   | (InteractableBase & { readonly kind: 'exchange'; readonly place: ExchangePlace });
 
 export type InteractableKind = InteractableDef['kind'];
@@ -208,6 +210,7 @@ export const FURNITURE: readonly FurnitureDef[] = [
   { id: 'warungShelf', kind: 'shelfRack', rect: rect(-35.6, 10.05, -30, 10.72), height: 2 },
   { id: 'darmoBed', kind: 'bed', rect: rect(-36.7, 19.5, -34.6, 21.7), height: 0.55 },
   { id: 'darmoTable', kind: 'table', rect: rect(-29.6, 16, -28, 17.4), height: 0.75 },
+  { id: 'warungBroom', kind: 'broom', rect: rect(-28.7, 10.3, -28.4, 10.6), height: 1.3 },
 ];
 
 /** Asphalt main road (east–west). */
@@ -264,6 +267,9 @@ export const GOAL_POSTS: readonly Vec2[] = [
 
 /** Open-sided night-watch pavilion with a raised bale platform. */
 export const POS_RONDA = rect(4, 5, 9, 9.4);
+
+/** Bamboo bale-bale (daybed) between the warung and Pak Darmo's house. */
+export const BALE_BALE = rect(-37.6, 11.9, -35.6, 12.9);
 
 export const STREET_LAMPS: readonly Vec2[] = [
   { x: -48, z: 3.8 },
@@ -348,15 +354,53 @@ export const INTERACTABLES: readonly InteractableDef[] = [
   { id: 'darmoBed', kind: 'bed', pos: { x: -34.1, z: 20.6 }, radius: 1.5 },
   { id: 'warungCounter', kind: 'counter', pos: { x: -32, z: 6.9 }, radius: 2 },
   { id: 'deliveryBoxes', kind: 'boxes', pos: BOX_SPOT, radius: 1.8 },
+  { id: 'warungBroom', kind: 'broom', pos: { x: -29.2, z: 9.6 }, radius: 1.3 },
   { id: 'tukarMasjid', kind: 'exchange', place: 'masjid', pos: { x: -19, z: -6.6 }, radius: 2 },
   {
     id: 'tukarWarungNasi',
     kind: 'exchange',
     place: 'tetangga',
-    pos: { x: -13, z: 3.8 },
-    radius: 2,
+    pos: { x: -6.6, z: 9 },
+    radius: 1.8,
   },
+  { id: 'makanWarungNasi', kind: 'meal', pos: { x: -11.5, z: 3.8 }, radius: 1.8 },
+  { id: 'baleRonda', kind: 'rest', pos: { x: 6.5, z: 4.3 }, radius: 1.6 },
+  { id: 'baleRumah', kind: 'rest', pos: { x: -36.6, z: 13.6 }, radius: 1.6 },
 ];
+
+/** Named spots that residents' daily schedules refer to (plan §7). */
+export const LOCATIONS = {
+  masjid: { x: -19, z: -5.6 },
+  sd: { x: 21.5, z: -8.4 },
+  pesantren: { x: 2, z: -36 },
+  sawahBarat: { x: -35, z: -43 },
+  sawahTimur: { x: 37, z: -43 },
+  lapangan: { x: 4, z: -14.5 },
+  posRonda: { x: 10.2, z: 7.2 },
+  warungNasi: { x: -16.5, z: 3.7 },
+  pangkalan: { x: 56, z: 4.8 },
+  kolam: { x: -23, z: 37 },
+  rumahRohman: { x: 34, z: 6.4 },
+} as const satisfies Readonly<Record<string, Vec2>>;
+
+export type LocationId = keyof typeof LOCATIONS;
+
+/** Spots Belang the cat wanders between; the first is beside the counter, where she naps. */
+export const CAT_SPOTS: readonly Vec2[] = [
+  { x: -29, z: 6.9 },
+  { x: -27, z: 4.3 },
+  { x: -34.6, z: 12.6 },
+  { x: 9.6, z: 10.2 },
+  { x: -26, z: 37.2 },
+  { x: -13, z: 14.2 },
+];
+
+/** Where Belang curls up on the warung counter top. */
+export const CAT_NAP: Vec2 = { x: -29, z: 5.65 };
+
+export function buildingById(id: BuildingId): BuildingDef | null {
+  return BUILDINGS.find((b) => b.id === id) ?? null;
+}
 
 const TREE_SEED = 0x7a11e;
 

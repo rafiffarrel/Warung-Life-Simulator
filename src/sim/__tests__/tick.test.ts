@@ -33,6 +33,20 @@ describe('tick', () => {
     );
   });
 
+  it('carries Pak Darmo home when his Energi runs out', () => {
+    const base = atTime(createInitialState(9), 14);
+    const spent = {
+      ...base,
+      player: { ...base.player, needs: { ...base.player.needs, energi: 0.001 } },
+    };
+    const result = tick(spent, tickStepFor(spent));
+    expect(result.state.clock.day).toBe(2);
+    expect(result.events).toContainEqual(
+      expect.objectContaining({ type: 'day/ended', day: 1, cause: 'faint' }),
+    );
+    expect(result.events).toContainEqual(expect.objectContaining({ key: 'toast.fainted' }));
+  });
+
   it('switches weather at segment boundaries during the day', () => {
     const base = createInitialState(9);
     const rainyAfternoon = {
@@ -58,5 +72,11 @@ describe('tickStepFor', () => {
       gameDtSec: GAME_SEC_PER_TICK * TIME.counterFactor,
     });
     expect(Number.isInteger(counter.gameDtSec)).toBe(true);
+  });
+
+  it('runs the clock fast while resting on the bale-bale', () => {
+    const state = createInitialState(9);
+    const resting = tickStepFor({ ...state, player: { ...state.player, activity: 'resting' } });
+    expect(resting).toEqual({ realDt: TIME.simDt, gameDtSec: GAME_SEC_PER_TICK * TIME.restFactor });
   });
 });

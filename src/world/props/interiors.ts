@@ -72,6 +72,13 @@ function addFurniture(parts: Parts, f: FurnitureDef): void {
         parts.box([0.07, f.height, 0.07], WOOD, [x, f.height / 2, z]);
       }
       return;
+    case 'broom':
+      parts
+        .cylinder(0.02, 0.025, f.height, 5, WOOD_LIGHT, [cx, f.height / 2, cz], {
+          rot: [0.12, 0, 0],
+        })
+        .cone(w * 0.6, 0.45, 8, 0xc9a35a, [cx, 0.22, cz + 0.03], { rot: [Math.PI, 0, 0] });
+      return;
   }
 }
 

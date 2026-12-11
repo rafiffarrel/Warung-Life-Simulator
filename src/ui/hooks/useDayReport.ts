@@ -9,7 +9,7 @@ export function useDayReport(): void {
       simEvents.on('day/ended', (event) => {
         const ui = useUiStore.getState();
         ui.closeOverlay();
-        ui.showReport({ report: event.report, dozedOff: event.cause === 'dozeOff' });
+        ui.showReport({ report: event.report, cause: event.cause });
       }),
     [],
   );

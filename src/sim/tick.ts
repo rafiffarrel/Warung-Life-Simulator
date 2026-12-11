@@ -1,10 +1,14 @@
 import { TIME } from '../config/game';
 import { pipe, type SimResult } from './events';
 import type { GameState } from './state';
+import { updateCat } from './systems/cat';
 import { updateCheckout } from './systems/checkout';
 import { spawnCustomers, updateCustomers } from './systems/customers';
 import { endDay, shouldDozeOff } from './systems/dayEnd';
 import { updateDelivery } from './systems/delivery';
+import { fainted, updateNeeds } from './systems/needs';
+import { updateNpcs } from './systems/npcSchedule';
+import { updateDust } from './systems/shop';
 import { updateWeather } from './systems/weather';
 import { GAME_SEC_PER_TICK } from './time';
 
@@ -14,9 +18,18 @@ export interface TickStep {
   readonly gameDtSec: number;
 }
 
-/** The step for the current state: the clock runs at half speed while serving at the counter (D-05). */
+const CLOCK_FACTOR = {
+  free: 1,
+  counter: TIME.counterFactor,
+  resting: TIME.restFactor,
+} as const;
+
+/**
+ * The step for the current state: the clock runs at half speed while serving
+ * at the counter (D-05) and fast while resting on a bale-bale.
+ */
 export function tickStepFor(state: GameState): TickStep {
-  const factor = state.player.activity === 'counter' ? TIME.counterFactor : 1;
+  const factor = CLOCK_FACTOR[state.player.activity];
   return { realDt: TIME.simDt, gameDtSec: Math.round(GAME_SEC_PER_TICK * factor) };
 }
 
@@ -27,12 +40,20 @@ export function tick(state: GameState, step: TickStep): SimResult {
     clock: { ...state.clock, t: state.clock.t + step.gameDtSec },
   };
   if (shouldDozeOff(advanced.clock)) return endDay(advanced, 'dozeOff');
-  return pipe(
-    advanced,
+  const worn = updateNeeds(advanced, step.gameDtSec);
+  if (fainted(worn.state)) {
+    const ended = endDay(worn.state, 'faint');
+    return { state: ended.state, events: [...worn.events, ...ended.events] };
+  }
+  const world = pipe(
+    worn.state,
     updateWeather,
     (s) => updateDelivery(s, step.realDt),
+    (s) => ({ state: updateCat(updateNpcs(s, step.realDt), step.realDt), events: [] }),
+    (s) => updateDust(s, step.gameDtSec),
     (s) => spawnCustomers(s, step.gameDtSec),
     (s) => updateCustomers(s, step.realDt),
     (s) => updateCheckout(s, step.realDt),
   );
+  return { state: world.state, events: [...worn.events, ...world.events] };
 }

@@ -40,7 +40,9 @@ export function customer(id: number, overrides: Partial<Customer> = {}): Custome
   return {
     id,
     look: 7,
-    origin: 0,
+    npcId: null,
+    home: spot,
+    homeKey: 'test',
     phase: 'queueing',
     pos: spot,
     facing: 0,
@@ -50,6 +52,8 @@ export function customer(id: number, overrides: Partial<Customer> = {}): Custome
     wants: [],
     order: null,
     tender: null,
+    vague: false,
+    wantsCredit: false,
     patience: 60,
     patienceMax: 60,
     ...overrides,
@@ -71,4 +75,12 @@ export function atCounter(
     ...overrides,
   });
   return { ...state, nextId: state.nextId + 1, customers: [...state.customers, c] };
+}
+
+/** A state where every resident is at home indoors, so none of them drops by to shop. */
+export function residentsAway(state: GameState): GameState {
+  const npcs = Object.fromEntries(
+    Object.entries(state.npcs).map(([id, npc]) => [id, { ...npc, indoors: true }]),
+  ) as GameState['npcs'];
+  return { ...state, npcs };
 }

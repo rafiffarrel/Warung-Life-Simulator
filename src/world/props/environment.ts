@@ -1,6 +1,7 @@
 import { BufferAttribute, Color, PlaneGeometry, type BufferGeometry } from 'three';
 import { WORLD } from '../../config/game';
 import {
+  BALE_BALE,
   DOCK,
   FLAGPOLE,
   GOAL_POSTS,
@@ -30,6 +31,7 @@ const SAND = 0xd8c49a;
 const WOOD = 0x8a5a36;
 const THATCH = 0xa8834f;
 const POLE = 0x6b6f73;
+const BAMBOO = 0xc8ae6a;
 
 /** Ground plane with a seeded patchwork of grass shades, one colour per triangle. */
 export function buildGround(): BufferGeometry {
@@ -138,6 +140,26 @@ export function addPosRonda(parts: Parts): void {
   }
   parts.hipRoof(w + 0.8, d + 0.8, 1.3, THATCH, [cx, 2.4, cz]);
   parts.cylinder(0.12, 0.12, 0.7, 6, 0x6b4329, [POS_RONDA.maxX - 0.2, 1.7, cz]);
+}
+
+/** The bamboo bale-bale beside Pak Darmo's house, where he can rest. */
+export function addBaleBale(parts: Parts): void {
+  const { cx, cz, w, d } = boxOf(BALE_BALE);
+  for (const [x, z] of [
+    [BALE_BALE.minX + 0.1, BALE_BALE.minZ + 0.1],
+    [BALE_BALE.maxX - 0.1, BALE_BALE.minZ + 0.1],
+    [BALE_BALE.minX + 0.1, BALE_BALE.maxZ - 0.1],
+    [BALE_BALE.maxX - 0.1, BALE_BALE.maxZ - 0.1],
+  ] as const) {
+    parts.cylinder(0.06, 0.06, 0.42, 6, BAMBOO, [x, 0.21, z]);
+  }
+  for (let i = 0; i < 6; i += 1) {
+    const z = BALE_BALE.minZ + ((i + 0.5) * d) / 6;
+    parts.cylinder(0.075, 0.075, w, 6, i % 2 === 0 ? BAMBOO : 0xb79a5a, [cx, 0.46, z], {
+      rot: [0, 0, Math.PI / 2],
+    });
+  }
+  parts.box([w * 0.5, 0.05, d * 0.7], 0xe8dcc0, [cx - w * 0.15, 0.55, cz]);
 }
 
 /** Lamp poles with their arms; the glowing heads come from `buildLampHeads`. */

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { CUSTOMERS, REPUTATION, SERVICE } from '../../../config/game';
+import { CUSTOMERS, DUST, REPUTATION, SERVICE, SOCIAL } from '../../../config/game';
 import { addDenoms, denomTotal, emptyDenoms } from '../../money';
 import { applyAction } from '../../reducer';
 import type { GameState, SaleLine } from '../../state';
@@ -57,6 +57,7 @@ describe('opening a checkout', () => {
       change: emptyDenoms(),
       elapsed: 0,
       askedExact: false,
+      onCredit: false,
     });
   });
 
@@ -273,3 +274,102 @@ describe('confirm', () => {
     );
   });
 });
+
+/** Kang Asep at the counter with ORDER, asking to put it on the slate. */
+function creditScene(seed = 1): GameState {
+  const stocked = withStock(bareState(seed), { kopi_sachet: 10, garam: 5 }, 1_000);
+  const drawer = withDrawer(stocked, { 1000: 4 });
+  return startCheckout(
+    serving(atCounter(drawer, ORDER, {}, { npcId: 'kangAsep', wantsCredit: true, tender: null })),
+  );
+}
+
+describe('credit at the counter', () => {
+  it('waits for an answer before handing over the kresek', () => {
+    const scene = run(creditScene(), { type: 'checkout/bagAdd', itemId: 'garam', qty: 1 });
+    expect(confirmCheckout(scene).events).toEqual([
+      { type: 'toast', key: 'toast.credit.answer', tone: 'info' },
+    ]);
+    expect(changeAdd(scene, 1000).events[0]).toMatchObject({ key: 'toast.credit.noChange' });
+    expect(askExact(scene).state).toBe(scene);
+  });
+
+  it('writes the sale in the Buku Utang when accepted', () => {
+    const accepted = applyAction(creditScene(), { type: 'checkout/credit', accept: true });
+    expect(accepted.state.checkout?.onCredit).toBe(true);
+    expect(accepted.events[0]).toMatchObject({ key: 'toast.credit.accepted' });
+    const bagged = run(
+      accepted.state,
+      { type: 'checkout/bagAdd', itemId: 'kopi_sachet', qty: 2 },
+      { type: 'checkout/bagAdd', itemId: 'garam', qty: 1 },
+    );
+    const { state, events } = confirmCheckout(bagged);
+    expect(state.wallet.drawer).toEqual(bagged.wallet.drawer);
+    expect(state.stats.today).toMatchObject({ revenue: 7_000, creditSales: 7_000, served: 1 });
+    expect(state.debts).toHaveLength(1);
+    expect(state.debts[0]).toMatchObject({ npcId: 'kangAsep', amount: 7_000, remaining: 7_000 });
+    expect(state.debts[0]?.promisedDay).toBeGreaterThan(1);
+    expect(state.stats.customerLog.at(-1)).toMatchObject({ npcId: 'kangAsep', onCredit: true });
+    expect(events).toContainEqual({
+      type: 'toast',
+      key: 'toast.credit.written',
+      tone: 'info',
+      vars: { npc: 'kangAsep', amount: 7_000 },
+    });
+    expect(applyAction(state, { type: 'checkout/credit', accept: true }).state).toBe(state);
+  });
+
+  it('costs goodwill when refused: some find the cash, others walk away', () => {
+    let paid = 0;
+    let left = 0;
+    for (let seed = 1; seed <= 40; seed += 1) {
+      const scene = creditScene(seed);
+      const { state, events } = applyAction(scene, { type: 'checkout/credit', accept: false });
+      expect(state.npcs.kangAsep.affinity).toBe(
+        Math.max(0, scene.npcs.kangAsep.affinity + SOCIAL.refuseCredit),
+      );
+      const c = state.customers[0];
+      if (c?.phase === 'leaving') {
+        left += 1;
+        expect(state.reputation).toBe(scene.reputation);
+        expect(events).toContainEqual({ type: 'toast', key: 'toast.left.credit', tone: 'warn' });
+      } else {
+        paid += 1;
+        expect(c?.wantsCredit).toBe(false);
+        expect(denomTotal(c?.tender ?? emptyDenoms())).toBeGreaterThanOrEqual(7_000);
+      }
+    }
+    expect(paid).toBeGreaterThan(5);
+    expect(left).toBeGreaterThan(5);
+  });
+});
+
+describe('residents and a dusty warung at the counter', () => {
+  it('warms a resident up after good service', () => {
+    const scene = counterScene();
+    const named: GameState = {
+      ...scene,
+      customers: scene.customers.map((c) => ({ ...c, npcId: 'buEuis' as const })),
+    };
+    const { state } = confirmCheckout(perfect(named));
+    expect(state.npcs.buEuis.affinity).toBe(named.npcs.buEuis.affinity + SOCIAL.servedWell);
+  });
+
+  it('loses a star when the shelves are dusty, and every sale adds a little dust', () => {
+    const scene = counterScene();
+    const dusty = { ...scene, shop: { ...scene.shop, dust: DUST.dirty } };
+    const sale = confirmCheckout(perfect(dusty)).events.find((e) => e.type === 'sale');
+    expect(sale).toMatchObject({ stars: 5 - DUST.dirtyStars });
+    expect(confirmCheckout(perfect(scene)).state.shop.dust).toBe(DUST.perSale);
+    expect(
+      starsFor(
+        checkService(perfect(scene).checkout ?? never(), scene.customers[0] ?? never()),
+        true,
+      ),
+    ).toBe(4);
+  });
+});
+
+function never(): never {
+  throw new Error('missing fixture');
+}

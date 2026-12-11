@@ -7,6 +7,7 @@ import { useUiStore } from '../../store/uiStore';
 import { CoinIcon, PhoneIcon, StarIcon } from '../components/Icons';
 import { formatRupiah } from '../format';
 import { Clock } from './Clock';
+import { NeedsBars } from './NeedsBars';
 
 function MoneyChip(): JSX.Element {
   const money = useGameStore((s) => walletTotal(s.sim.wallet));
@@ -64,6 +65,7 @@ export function TopBar(): JSX.Element {
           </p>
         </div>
         <MoneyChip />
+        <NeedsBars />
       </div>
       <div className="flex flex-col items-end gap-2">
         <Clock />

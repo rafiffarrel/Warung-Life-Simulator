@@ -8,10 +8,10 @@ const clamp = (value: number, limit: number): number => Math.min(limit, Math.max
 /**
  * Records where the render layer has walked the player. Non-finite input is
  * ignored, the position is clamped to the walkable map, and nothing moves
- * while he is minding the counter.
+ * while he is minding the counter or resting.
  */
 export function setPlayerPosition(state: GameState, pos: Vec2, facing: number): SimResult {
-  if (state.player.activity === 'counter') return { state, events: [] };
+  if (state.player.activity !== 'free') return { state, events: [] };
   if (!Number.isFinite(pos.x) || !Number.isFinite(pos.z) || !Number.isFinite(facing)) {
     return { state, events: [] };
   }

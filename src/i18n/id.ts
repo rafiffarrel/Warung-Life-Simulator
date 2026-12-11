@@ -3,6 +3,7 @@
  * other languages can be added as files that satisfy the same `Dict` shape.
  */
 import { categories, items } from './id/items';
+import { dialogue, npcs } from './id/npcs';
 
 export const id = {
   hud: {
@@ -15,6 +16,13 @@ export const id = {
     phone: 'Buka HP',
     shopOpen: 'Buka',
     shopClosed: 'Tutup',
+    needs: {
+      energi: 'Energi',
+      lapar: 'Kenyang',
+      haus: 'Segar',
+    },
+    needValue: '{need} {value} dari 100',
+    food: 'Makan dan minum',
   },
   calendar: {
     weekday: {
@@ -49,11 +57,18 @@ export const id = {
   },
   items,
   categories,
+  npcs,
+  dialogue,
   action: {
     bed: 'Tidur',
     counter: 'Jaga Warung',
     boxes: 'Bongkar',
     exchange: 'Tukar Uang',
+    meal: 'Makan Nasi',
+    rest: 'Rebahan',
+    broom: 'Menyapu',
+    talk: 'Ngobrol',
+    pet: 'Elus Belang',
   },
   controls: {
     joystick: 'Joystick untuk berjalan',
@@ -73,6 +88,7 @@ export const id = {
     apps: {
       belanja: 'Belanja',
       bukuKas: 'Buku Kas',
+      bukuUtang: 'Buku Utang',
     },
     badgeBoxes: 'Ada kiriman di depan warung',
   },
@@ -128,6 +144,11 @@ export const id = {
     fees: 'Ongkir',
     spoiled: 'Barang basi',
     changeLost: 'Kembalian lebih',
+    ownUse: 'Dipakai sendiri',
+    debtForgiven: 'Utang diikhlaskan',
+    creditSales: 'Penjualan dicatat utang',
+    debtCollected: 'Utang dibayar',
+    personal: 'Belanja pribadi',
     profit: 'Laba',
     restock: 'Belanja stok',
     served: 'Pembeli dilayani',
@@ -143,7 +164,9 @@ export const id = {
       price: 'Kemahalan',
       stockout: 'Barang habis',
       patience: 'Kelamaan',
+      credit: 'Tak boleh ngutang',
     },
+    onCredit: 'Dicatat',
     customerRow: 'Hari {day}, {time}',
     dayRow: 'Hari {day}',
   },
@@ -174,6 +197,60 @@ export const id = {
     qtyTitle: 'Berapa {item}?',
     qtyAdd: 'Masukkan {n}',
     emptyShelf: 'Rak masih kosong. Pesan barang lewat HP, ya.',
+    vague: '“Yang biasa, Pak.”',
+    recall: 'Ingat-ingat pesanannya',
+    creditAsk: '“Dicatat dulu, nya, Pak? Nanti dibayar.”',
+    creditAccept: 'Catat di Buku Utang',
+    creditRefuse: 'Tolak',
+    onCredit: 'Dicatat di Buku Utang',
+    dusty: 'Rak berdebu: bintang berkurang',
+    shaky: 'Tangan gemetar, Pak lapar dan lelah',
+  },
+  food: {
+    title: 'Makan dan Minum',
+    hint: 'Diambil dari rak warung dan dihitung sebagai pemakaian sendiri.',
+    notHere: 'Makannya di warung atau di rumah, Pak.',
+    empty: 'Tidak ada makanan atau minuman di rak.',
+    eat: 'Makan atau minum {item}',
+    effect: {
+      energi: 'Energi +{n}',
+      lapar: 'Kenyang +{n}',
+      haus: 'Segar +{n}',
+    },
+  },
+  talk: {
+    title: 'Ngobrol dengan {name}',
+    gift: 'Kasih hadiah',
+    giftTitle: 'Kasih apa ke {name}?',
+    giftEmpty: 'Rak kosong, nggak ada yang bisa dikasih.',
+    giftDone: 'Hari ini sudah kasih hadiah.',
+    favourite: 'Kesukaannya',
+    owes: 'Utangnya {amount}',
+    collectGently: 'Tagih halus',
+    collectFirmly: 'Tagih tegas',
+    askedToday: 'Sudah ditagih hari ini.',
+    bye: 'Sudah dulu',
+  },
+  rest: {
+    title: 'Rebahan di bale-bale…',
+    wake: 'Bangun',
+  },
+  bukuUtang: {
+    title: 'Buku Utang',
+    total: 'Total piutang',
+    empty: 'Belum ada yang ngutang. Alhamdulillah.',
+    since: 'Sejak hari {day}',
+    promised: 'Janji bayar hari {day}',
+    overdue: 'Lewat janji',
+    forgive: 'Ikhlaskan',
+    confirm:
+      'Ikhlaskan utang {name} {amount}? Uangnya tidak kembali, tapi orang kampung menghargai.',
+    yes: 'Ya, ikhlaskan',
+    no: 'Batal',
+    history: 'Riwayat',
+    paid: 'Lunas',
+    forgiven: 'Diikhlaskan',
+    historyRow: 'Hari {day}',
   },
   prices: {
     title: 'Atur Harga',
@@ -197,6 +274,14 @@ export const id = {
     reputation: 'Reputasi {from} → {to}',
     continue: 'Lanjut',
     dozed: 'Pak Darmo ketiduran, jadi hari ini ditutup otomatis.',
+    fainted: 'Pak Darmo pingsan kecapekan. Besok jaga makan dan istirahat, ya.',
+    bestSeller: 'Terlaris hari ini: {item}',
+    reflect: {
+      great: 'Hari yang laris! Pembeli pulang dengan senyum.',
+      good: 'Lumayan, ada untungnya. Alhamdulillah.',
+      flat: 'Hari yang sepi. Besok pasti lebih baik.',
+      loss: 'Hari ini rugi. Coba cek harga dan stok, Pak.',
+    },
   },
   sale: {
     stars: '{stars} bintang',
@@ -236,10 +321,61 @@ export const id = {
     noNote: 'Uang pecahan itu habis di laci.',
     bagEmpty: 'Kreseknya masih kosong.',
     spoiled: 'Ada barang basi dibuang, rugi {amount}.',
+    dusty: 'Rak mulai berdebu. Pembeli pada ngelirik… Sapu dulu, Pak.',
+    fainted: 'Pak Darmo pingsan kecapekan! Tetangga membawanya ke puskesmas, biaya {amount}.',
     left: {
       price: 'Pembeli batal: harganya kemahalan.',
       stockout: 'Pembeli pulang: barangnya habis.',
       patience: 'Pembeli pulang karena kelamaan menunggu.',
+      credit: 'Pembeli pulang: tidak boleh ngutang.',
+    },
+    needs: {
+      energi: 'Pak Darmo mulai lelah. Rebahan dulu di bale-bale, Pak.',
+      lapar: 'Perut keroncongan… Makan dulu, Pak.',
+      haus: 'Tenggorokan kering. Minum dulu, Pak.',
+    },
+    rest: {
+      start: 'Rebahan sebentar di bale-bale…',
+      done: 'Segar lagi! Ayo kerja.',
+    },
+    eat: {
+      notEdible: 'Itu nggak bisa dimakan, Pak.',
+      notHere: 'Makannya di warung atau di rumah saja, Pak.',
+      none: 'Barangnya habis di rak.',
+      done: 'Alhamdulillah, {item} bikin segar lagi.',
+    },
+    meal: {
+      closed: 'Warung nasi Teh Imas sudah tutup.',
+      broke: 'Uangnya nggak cukup buat makan.',
+      bought: 'Nasi sepiring {amount}. Kenyang!',
+    },
+    cat: {
+      pet: 'Belang mendengkur. Hati jadi adem.',
+      again: 'Belang sudah dielus tadi. Dia mau tidur lagi.',
+    },
+    sweep: {
+      done: 'Warung sudah disapu. Bersih!',
+      clean: 'Masih bersih, Pak.',
+    },
+    gift: {
+      favourite: '{name} senang sekali dapat {item}!',
+      thanks: '{name} menerima {item}. “Nuhun, Pak.”',
+      already: 'Hari ini sudah kasih {name} hadiah.',
+    },
+    credit: {
+      accepted: 'Oke, nanti dicatat di Buku Utang.',
+      paysCash: '{name}: “Ya sudah, saya bayar tunai saja.”',
+      answer: 'Jawab dulu, Pak: boleh dicatat atau tidak?',
+      noChange: 'Ini dicatat di Buku Utang, nggak perlu kembalian.',
+      written: 'Utang {name} {amount} dicatat.',
+    },
+    debt: {
+      repaid: '{name} datang bayar utang {amount}. Alhamdulillah!',
+      partial: '{name} mencicil utang {amount}.',
+      excuse: '{name} minta waktu lagi buat bayar utang.',
+      collected: '{name} melunasi utang {amount}.',
+      askedToday: 'Hari ini sudah nagih {name}. Besok lagi, ya.',
+      forgiven: 'Utang {name} diikhlaskan. Semoga berkah.',
     },
     exact: {
       already: 'Uangnya sudah pas, Pak.',

@@ -1,7 +1,7 @@
 import { STATS } from '../../config/game';
-import type { ItemId } from '../../content/items';
+import { ITEM_LIST, type ItemId } from '../../content/items';
 import type { Rupiah } from '../money';
-import type { CustomerLogEntry, DayReport, DayStats, GameState } from '../state';
+import type { CustomerLogEntry, DayReport, DayStats, GameState, StatsState } from '../state';
 
 export type DayCounter = Exclude<keyof DayStats, 'repStart'>;
 
@@ -24,7 +24,11 @@ export function recordItemSale(
     ...state.stats.items,
     [itemId]: { sold: prev.sold + units, revenue: prev.revenue + revenue, cogs: prev.cogs + cogs },
   };
-  return { ...state, stats: { ...state.stats, items } };
+  const todayItems = {
+    ...state.stats.todayItems,
+    [itemId]: (state.stats.todayItems[itemId] ?? 0) + units,
+  };
+  return { ...state, stats: { ...state.stats, items, todayItems } };
 }
 
 export function logCustomer(state: GameState, entry: CustomerLogEntry): GameState {
@@ -39,14 +43,47 @@ export function changeReputation(state: GameState, delta: number): GameState {
   return { ...state, reputation: Math.round(next * 100) / 100 };
 }
 
+/**
+ * The warung's profit for a day: sales (credit included) less what the goods
+ * cost, delivery, spoilage, lost change, his own use and debts let go.
+ * Personal spending is his, not the warung's, and is shown on its own.
+ */
 export function profitOf(stats: DayStats): Rupiah {
-  return stats.revenue - stats.cogs - stats.fees - stats.spoiled - stats.changeLost;
+  return (
+    stats.revenue -
+    stats.cogs -
+    stats.fees -
+    stats.spoiled -
+    stats.changeLost -
+    stats.ownUse -
+    stats.debtForgiven
+  );
+}
+
+/** Today's most sold item by units; ties go to the item listed first in the catalogue. */
+export function bestSellerOf(todayItems: StatsState['todayItems']): ItemId | null {
+  let best: ItemId | null = null;
+  let most = 0;
+  for (const item of ITEM_LIST) {
+    const sold = todayItems[item.id] ?? 0;
+    if (sold > most) {
+      best = item.id;
+      most = sold;
+    }
+  }
+  return best;
 }
 
 /** The finished day as shown in the report and kept for Buku Kas. */
 export function buildReport(state: GameState): DayReport {
   const { today } = state.stats;
-  return { ...today, day: state.clock.day, repEnd: state.reputation, profit: profitOf(today) };
+  return {
+    ...today,
+    day: state.clock.day,
+    repEnd: state.reputation,
+    profit: profitOf(today),
+    bestSeller: bestSellerOf(state.stats.todayItems),
+  };
 }
 
 /** Average star rating of a day, or null before anyone was served. */

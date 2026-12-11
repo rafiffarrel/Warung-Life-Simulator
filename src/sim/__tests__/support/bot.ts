@@ -1,10 +1,14 @@
-import { ITEMS, type ItemId } from '../../../content/items';
+import { DUST } from '../../../config/game';
+import { FOOD, type NeedId } from '../../../content/food';
+import { ITEM_LIST, ITEMS, type ItemId } from '../../../content/items';
+import { NPCS } from '../../../content/npcs';
 import type { Action } from '../../actions';
 import { denomList, denomTotal, makeChange, type DenomCounts } from '../../money';
 import type { GameState, OrderLine } from '../../state';
 import { orderTotal } from '../../systems/customers';
 import { roomFor, shelfCapacity, slotsFor, slotsUsed, unitsOf } from '../../systems/inventory';
 import { quoteOrder, stockableItems } from '../../systems/market';
+import { mealOpen, spareUnits } from '../../systems/needs';
 import { SECONDS_PER_HOUR, secondsIntoDay } from '../../time';
 import type { Policy } from './run';
 
@@ -74,17 +78,25 @@ export function botChange(due: number, drawer: DenomCounts): DenomCounts | null 
   return null;
 }
 
+/** Residents the bot lets put it on the slate. */
+export const TRUSTED_RELIABILITY = 0.6;
+
 function serve(state: GameState, options: BotOptions): Action[] {
   const session = state.checkout;
   if (!session) return [];
   const customer = state.customers.find((c) => c.id === session.customerId);
   if (!customer?.order) return [];
+  if (customer.npcId && customer.wantsCredit && !session.onCredit) {
+    const accept = NPCS[customer.npcId].reliability >= TRUSTED_RELIABILITY;
+    return [{ type: 'checkout/credit', accept }];
+  }
   if (session.elapsed < options.serviceSec) return [];
   const actions: Action[] = customer.order.map((line) => ({
     type: 'checkout/bagAdd',
     itemId: line.itemId,
     qty: line.qty,
   }));
+  if (session.onCredit) return [...actions, { type: 'checkout/confirm' }];
   const paid = customer.tender ? denomTotal(customer.tender) : 0;
   const due = paid - orderTotal(customer.order);
   const exact = makeChange(due, state.wallet.drawer);
@@ -97,15 +109,53 @@ function serve(state: GameState, options: BotOptions): Action[] {
   return actions;
 }
 
+/** The item on the shelf that restores the most of `need`, if any is free to eat. */
+function bestFor(state: GameState, need: NeedId): ItemId | null {
+  let best: ItemId | null = null;
+  let most = 0;
+  for (const item of ITEM_LIST) {
+    const gain = FOOD[item.id]?.[need] ?? 0;
+    if (gain > most && spareUnits(state, item.id) > 0) {
+      best = item.id;
+      most = gain;
+    }
+  }
+  return best;
+}
+
+/**
+ * Looks after Pak Darmo: eats and drinks from the shelf when below half,
+ * buys a plate of nasi when there is nothing to eat, and lies down on the
+ * bale-bale when tired (a nap ends by itself).
+ */
+export function selfCare(state: GameState): Action[] {
+  const { needs, activity } = state.player;
+  if (activity === 'resting') return [];
+  const actions: Action[] = [];
+  if (needs.lapar < 50) {
+    const food = bestFor(state, 'lapar');
+    if (food) actions.push({ type: 'player/eat', itemId: food });
+    else if (mealOpen(state)) actions.push({ type: 'player/buyMeal' });
+  }
+  if (needs.haus < 50) {
+    const drink = bestFor(state, 'haus');
+    if (drink) actions.push({ type: 'player/eat', itemId: drink });
+  }
+  if (needs.energi < 35 && activity === 'free') actions.push({ type: 'player/rest' });
+  return actions;
+}
+
 /**
  * The balance bot: opens 06–21, prices at the fair price, serves everyone at
- * a human-ish pace with correct change, restocks by kurir at night and
- * sleeps at 22:00.
+ * a human-ish pace with correct change, lets reliable residents buy on
+ * credit, keeps the shelves swept and itself fed, restocks by kurir at night
+ * and sleeps at 22:00.
  */
 export function shopBot(options: BotOptions = DEFAULT_BOT): Policy {
   return (state) => {
     const hour = secondsIntoDay(state.clock) / SECONDS_PER_HOUR;
-    const actions: Action[] = [];
+    const actions: Action[] = selfCare(state);
+    if (state.shop.dust >= DUST.dirty / 2) actions.push({ type: 'shop/sweep' });
     if (state.player.activity === 'free' && canUnpack(state)) {
       actions.push({ type: 'stock/unpack' });
     }

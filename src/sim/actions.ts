@@ -1,13 +1,28 @@
 import type { ItemId } from '../content/items';
+import type { NpcId } from '../content/npcs';
 import type { ExchangePlace } from '../content/village';
 import type { Denom, Rupiah } from './money';
-import type { DeliveryMethod, OrderLine, Vec2 } from './state';
+import type { DeliveryMethod, EntityId, OrderLine, Vec2 } from './state';
+
+/** Asking for a debt: "halus" (gently) or "tegas" (firmly). */
+export type CollectTone = 'halus' | 'tegas';
 
 /** Every player intent the sim understands. The UI may only change the game through these. */
 export type Action =
   // player
   | { readonly type: 'player/sleep' }
   | { readonly type: 'player/setPosition'; readonly pos: Vec2; readonly facing: number }
+  | { readonly type: 'player/eat'; readonly itemId: ItemId }
+  | { readonly type: 'player/buyMeal' }
+  | { readonly type: 'player/rest' }
+  | { readonly type: 'player/wake' }
+  // village
+  | { readonly type: 'cat/pet' }
+  | { readonly type: 'npc/talk'; readonly npcId: NpcId }
+  | { readonly type: 'npc/choose'; readonly npcId: NpcId; readonly choice: number }
+  | { readonly type: 'npc/gift'; readonly npcId: NpcId; readonly itemId: ItemId }
+  | { readonly type: 'debt/collect'; readonly npcId: NpcId; readonly tone: CollectTone }
+  | { readonly type: 'debt/forgive'; readonly debtId: EntityId }
   // shop & stock
   | { readonly type: 'shop/toggleOpen' }
   | { readonly type: 'shop/setPrice'; readonly itemId: ItemId; readonly price: Rupiah }
@@ -17,6 +32,7 @@ export type Action =
       readonly method: DeliveryMethod;
     }
   | { readonly type: 'stock/unpack' }
+  | { readonly type: 'shop/sweep' }
   // counter & checkout
   | { readonly type: 'counter/enter' }
   | { readonly type: 'counter/leave' }
@@ -25,5 +41,6 @@ export type Action =
   | { readonly type: 'checkout/changeAdd'; readonly denom: Denom }
   | { readonly type: 'checkout/changeRemove'; readonly denom: Denom }
   | { readonly type: 'checkout/askExact' }
+  | { readonly type: 'checkout/credit'; readonly accept: boolean }
   | { readonly type: 'checkout/confirm' }
   | { readonly type: 'money/exchange'; readonly at: ExchangePlace };
