@@ -40,6 +40,21 @@ export const id = {
     hujan: 'Hujan',
     hujanDeras: 'Hujan deras',
   },
+  action: {
+    bed: 'Tidur',
+  },
+  controls: {
+    joystick: 'Joystick untuk berjalan',
+    interactHint: 'Tekan E',
+  },
+  dev: {
+    fps: 'FPS',
+    frame: 'Frame',
+    calls: 'Draw call',
+    triangles: 'Segitiga',
+    geometries: 'Geometri',
+    position: 'Posisi',
+  },
   toast: {
     sleepTooEarly: 'Belum ngantuk, Pak. Tidurnya nanti malam saja, ya.',
     dozedOff: 'Pak Darmo ketiduran di luar… Besok jangan begadang, ya.',

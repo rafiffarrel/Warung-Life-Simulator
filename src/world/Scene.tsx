@@ -1,33 +1,34 @@
 import { Canvas } from '@react-three/fiber';
 import type { JSX } from 'react';
-import { CAMERA, RENDER, WORLD } from '../config/game';
+import { CAMERA, RENDER } from '../config/game';
+import { useUiStore } from '../store/uiStore';
+import { CameraRig } from './CameraRig';
 import { GameLoop } from './GameLoop';
-import { PALETTE } from './palette';
+import { Lighting } from './Lighting';
+import { PerfProbe } from './PerfProbe';
+import { Player } from './Player';
+import { Village } from './Village';
 
-const pitch = (CAMERA.pitchDeg * Math.PI) / 180;
-const cameraPosition: [number, number, number] = [
-  0,
-  CAMERA.distance * Math.sin(pitch),
-  CAMERA.distance * Math.cos(pitch),
-];
-
+/**
+ * The 3D view. Children run their per-frame work in this order: sim tick,
+ * player movement, camera, lights, then the village's cut-away update.
+ */
 export function Scene(): JSX.Element {
+  const debug = useUiStore((s) => s.debug);
   return (
     <Canvas
       className="absolute inset-0"
       dpr={RENDER.dpr}
       shadows
-      camera={{ fov: CAMERA.fov, near: CAMERA.near, far: CAMERA.far, position: cameraPosition }}
-      onCreated={({ camera }) => camera.lookAt(0, 0, 0)}
+      flat
+      camera={{ fov: CAMERA.fov, near: CAMERA.near, far: CAMERA.far }}
     >
       <GameLoop />
-      <color attach="background" args={[PALETTE.sky]} />
-      <hemisphereLight args={[PALETTE.sky, PALETTE.skyGround, 1.1]} />
-      <directionalLight position={[30, 50, 20]} intensity={1.8} color={PALETTE.sun} castShadow />
-      <mesh rotation-x={-Math.PI / 2} receiveShadow>
-        <planeGeometry args={[WORLD.size, WORLD.size]} />
-        <meshLambertMaterial color={PALETTE.ground} />
-      </mesh>
+      <Player />
+      <CameraRig />
+      <Lighting />
+      <Village />
+      {debug && <PerfProbe />}
     </Canvas>
   );
 }

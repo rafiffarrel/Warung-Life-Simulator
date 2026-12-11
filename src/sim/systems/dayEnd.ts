@@ -3,6 +3,7 @@ import type { SimEvent, SimResult } from '../events';
 import { withRng } from '../rng';
 import type { ClockState, GameState } from '../state';
 import { SECONDS_PER_HOUR, calendarOf, dayStartTime, secondsIntoDay } from '../time';
+import { teleportHome } from './player';
 import { planDayWeather } from './weather';
 
 export type DayEndCause = 'sleep' | 'dozeOff';
@@ -20,7 +21,7 @@ export function requestSleep(state: GameState): SimResult {
   return endDay(state, 'sleep');
 }
 
-/** Closes the current day and wakes Pak Darmo at the start of the next one. */
+/** Closes the current day and wakes Pak Darmo at home at the start of the next one. */
 export function endDay(state: GameState, cause: DayEndCause): SimResult {
   const day = state.clock.day + 1;
   const { weather } = state.world;
@@ -35,12 +36,12 @@ export function endDay(state: GameState, cause: DayEndCause): SimResult {
   if (current !== weather.current) events.push({ type: 'weather/changed', weather: current });
 
   return {
-    state: {
+    state: teleportHome({
       ...state,
       rng,
       clock: { t: dayStartTime(day), day },
       world: { ...state.world, weather: { current, plan } },
-    },
+    }),
     events,
   };
 }

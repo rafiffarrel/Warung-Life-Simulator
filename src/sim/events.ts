@@ -9,8 +9,6 @@ export type SimEvent =
   | { readonly type: 'day/ended'; readonly day: DayIndex; readonly cause: 'sleep' | 'dozeOff' }
   | { readonly type: 'weather/changed'; readonly weather: Weather };
 
-export type SimEventType = SimEvent['type'];
-
 export interface SimResult {
   readonly state: GameState;
   readonly events: readonly SimEvent[];

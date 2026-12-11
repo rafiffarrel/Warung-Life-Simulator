@@ -59,6 +59,8 @@ npm run dev
 | `npm run test`      | Run the Vitest suite once          |
 | `npm run format`    | Format everything with Prettier    |
 
+**Developer overlay:** press `` ` `` (backtick) in a dev build, or add `?debug` to the URL in any build, to see fps, frame time, draw calls, triangles and Pak Darmo's position.
+
 ## Tests
 
 ```bash
