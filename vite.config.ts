@@ -33,5 +33,12 @@ export default defineConfig({
     include: ['src/**/*.test.{ts,tsx}'],
     environment: 'node',
     restoreMocks: true,
+    coverage: {
+      provider: 'v8',
+      include: ['src/sim/**/*.ts'],
+      exclude: ['src/sim/**/__tests__/**'],
+      reporter: ['text-summary'],
+      thresholds: { lines: 80, statements: 80 },
+    },
   },
 });

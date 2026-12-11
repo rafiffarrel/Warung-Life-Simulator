@@ -38,3 +38,10 @@ export function t(key: TextKey, vars?: TextVars): string {
   const raw = lookup(active, key);
   return vars ? interpolate(raw, vars) : raw;
 }
+
+/** Formats a minute of the day (0..1439) as a 24-hour clock, e.g. `05:07`. */
+export function formatClock(minuteOfDay: number): string {
+  const hours = Math.floor(minuteOfDay / 60);
+  const minutes = minuteOfDay % 60;
+  return `${String(hours).padStart(2, '0')}:${String(minutes).padStart(2, '0')}`;
+}
