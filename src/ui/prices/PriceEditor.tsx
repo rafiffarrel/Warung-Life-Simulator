@@ -3,7 +3,7 @@ import { ECONOMY } from '../../config/game';
 import { ITEMS, type ItemId } from '../../content/items';
 import { t } from '../../i18n';
 import type { Rupiah } from '../../sim/money';
-import { packPrice, sellableItems } from '../../sim/systems/market';
+import { fairPrice, packPrice, sellableItems } from '../../sim/systems/market';
 import {
   maxPrice,
   minPrice,
@@ -34,18 +34,21 @@ export function steppedPrice(itemId: ItemId, price: Rupiah, direction: -1 | 1): 
 function PriceRow({
   itemId,
   price,
+  fair,
   unitCost,
   reputation,
 }: {
   readonly itemId: ItemId;
   readonly price: Rupiah;
+  /** What customers think is fair today: the usual price, or more during harga naik. */
+  readonly fair: Rupiah;
   readonly unitCost: Rupiah;
   readonly reputation: number;
 }): JSX.Element {
-  const item = ITEMS[itemId];
   const name = t(`items.${itemId}`);
-  const band = priceBand(price, item.refPrice);
-  const chance = Math.round(purchaseChance(price, item.refPrice, reputation) * 100);
+  const band = priceBand(price, fair);
+  const chance = Math.round(purchaseChance(price, fair, reputation) * 100);
+  const spiking = fair !== ITEMS[itemId].refPrice;
   const margin = price - unitCost;
   const set = (next: Rupiah): void =>
     useGameStore.getState().dispatch({ type: 'shop/setPrice', itemId, price: next });
@@ -54,9 +57,16 @@ function PriceRow({
       <div className="flex items-center gap-2">
         <ItemIcon itemId={itemId} size={36} />
         <div className="min-w-0 flex-1">
-          <p className="truncate font-extrabold">{name}</p>
+          <p className="flex items-center gap-1.5 truncate font-extrabold">
+            {name}
+            {spiking && (
+              <span className="rounded-full bg-terracotta-light px-2 text-[11px] font-bold">
+                {t('events.names.hargaNaik')}
+              </span>
+            )}
+          </p>
           <p className="truncate text-xs text-ink-soft">
-            {t('prices.ref', { price: formatRupiah(item.refPrice) })} ·{' '}
+            {t('prices.ref', { price: formatRupiah(fair) })} ·{' '}
             {t('prices.cost', { price: formatRupiah(unitCost) })}
           </p>
         </div>
@@ -102,7 +112,10 @@ function PriceRow({
   );
 }
 
-/** Sell prices for everything the warung can stock, with the band and the chance it sells. */
+/**
+ * Sell prices for everything the warung can stock, with the band and the
+ * chance it sells, both judged against today's fair price (D-112).
+ */
 export function PriceEditor(): JSX.Element | null {
   const overlay = useUiStore((s) => s.overlay);
   const close = useUiStore((s) => s.closeOverlay);
@@ -119,6 +132,7 @@ export function PriceEditor(): JSX.Element | null {
             key={item.id}
             itemId={item.id}
             price={prices[item.id]}
+            fair={fairPrice(market, item.id)}
             unitCost={Math.round(packPrice(market, item.id) / item.packSize)}
             reputation={reputation}
           />

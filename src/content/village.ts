@@ -7,6 +7,7 @@
  */
 import { createRng } from '../sim/rng';
 import type { Vec2 } from '../sim/state';
+import type { SideJobId } from './sideJobs';
 
 export interface Rect {
   readonly minX: number;
@@ -91,11 +92,26 @@ interface InteractableBase {
   readonly radius: number;
 }
 
+/** Where Pak Darmo can join a village gathering. */
+export type GatherPlace = 'masjid' | 'lapangan';
+
 export type InteractableDef =
   | (InteractableBase & {
-      readonly kind: 'bed' | 'counter' | 'boxes' | 'meal' | 'rest' | 'broom' | 'jar' | 'landlord';
+      readonly kind:
+        | 'bed'
+        | 'counter'
+        | 'boxes'
+        | 'meal'
+        | 'rest'
+        | 'broom'
+        | 'jar'
+        | 'landlord'
+        | 'fishing'
+        | 'sellFish';
     })
-  | (InteractableBase & { readonly kind: 'exchange'; readonly place: ExchangePlace });
+  | (InteractableBase & { readonly kind: 'exchange'; readonly place: ExchangePlace })
+  | (InteractableBase & { readonly kind: 'gathering'; readonly place: GatherPlace })
+  | (InteractableBase & { readonly kind: 'sideJob'; readonly jobId: SideJobId });
 
 export type InteractableKind = InteractableDef['kind'];
 
@@ -359,6 +375,29 @@ export const JAR_SPOT: Vec2 = { x: -28.8, z: 16.7 };
 /** Haji Rohman's front door, where rent is paid and the kiosk is bought. */
 export const LANDLORD_SPOT: Vec2 = { x: 34, z: 7.2 };
 
+/** The end of the dock, where Pak Darmo fishes. */
+export const FISHING_SPOT: Vec2 = { x: -28, z: 41.6 };
+
+/** Teh Imas buys fish at the warung nasi's side window. */
+export const FISH_BUYER_SPOT: Vec2 = { x: -14.5, z: 3.8 };
+
+/** Named spots that residents' daily schedules refer to (plan §7). */
+export const LOCATIONS = {
+  masjid: { x: -19, z: -5.6 },
+  sd: { x: 21.5, z: -8.4 },
+  pesantren: { x: 2, z: -36 },
+  sawahBarat: { x: -35, z: -43 },
+  sawahTimur: { x: 37, z: -43 },
+  lapangan: { x: 4, z: -14.5 },
+  posRonda: { x: 10.2, z: 7.2 },
+  warungNasi: { x: -16.5, z: 3.7 },
+  pangkalan: { x: 56, z: 4.8 },
+  kolam: { x: -23, z: 37 },
+  rumahRohman: { x: 34, z: 6.4 },
+} as const satisfies Readonly<Record<string, Vec2>>;
+
+export type LocationId = keyof typeof LOCATIONS;
+
 export const INTERACTABLES: readonly InteractableDef[] = [
   { id: 'darmoBed', kind: 'bed', pos: { x: -34.1, z: 20.6 }, radius: 1.5 },
   { id: 'warungCounter', kind: 'counter', pos: { x: -32, z: 6.9 }, radius: 2 },
@@ -377,24 +416,27 @@ export const INTERACTABLES: readonly InteractableDef[] = [
   { id: 'baleRumah', kind: 'rest', pos: { x: -36.6, z: 13.6 }, radius: 1.6 },
   { id: 'celengan', kind: 'jar', pos: JAR_SPOT, radius: 1.5 },
   { id: 'rumahRohman', kind: 'landlord', pos: LANDLORD_SPOT, radius: 2 },
+  { id: 'pancingKolam', kind: 'fishing', pos: FISHING_SPOT, radius: 1.8 },
+  { id: 'jualIkan', kind: 'sellFish', pos: FISH_BUYER_SPOT, radius: 1.6 },
+  // Gatherings and side jobs sit within the sim's 3 m join radius of their spot.
+  {
+    id: 'acaraMasjid',
+    kind: 'gathering',
+    place: 'masjid',
+    pos: { x: -17.5, z: -5.6 },
+    radius: 1.4,
+  },
+  {
+    id: 'acaraLapangan',
+    kind: 'gathering',
+    place: 'lapangan',
+    pos: LOCATIONS.lapangan,
+    radius: 2.6,
+  },
+  { id: 'kerjaSawah', kind: 'sideJob', jobId: 'sawah', pos: LOCATIONS.sawahBarat, radius: 2.6 },
+  { id: 'kerjaGas', kind: 'sideJob', jobId: 'gas', pos: LOCATIONS.pangkalan, radius: 2.6 },
+  { id: 'kerjaLes', kind: 'sideJob', jobId: 'les', pos: LOCATIONS.posRonda, radius: 2.6 },
 ];
-
-/** Named spots that residents' daily schedules refer to (plan §7). */
-export const LOCATIONS = {
-  masjid: { x: -19, z: -5.6 },
-  sd: { x: 21.5, z: -8.4 },
-  pesantren: { x: 2, z: -36 },
-  sawahBarat: { x: -35, z: -43 },
-  sawahTimur: { x: 37, z: -43 },
-  lapangan: { x: 4, z: -14.5 },
-  posRonda: { x: 10.2, z: 7.2 },
-  warungNasi: { x: -16.5, z: 3.7 },
-  pangkalan: { x: 56, z: 4.8 },
-  kolam: { x: -23, z: 37 },
-  rumahRohman: { x: 34, z: 6.4 },
-} as const satisfies Readonly<Record<string, Vec2>>;
-
-export type LocationId = keyof typeof LOCATIONS;
 
 /** Spots Belang the cat wanders between; the first is beside the counter, where she naps. */
 export const CAT_SPOTS: readonly Vec2[] = [

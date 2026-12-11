@@ -8,6 +8,7 @@ import { CoinIcon, PhoneIcon, StarIcon } from '../components/Icons';
 import { formatRupiah } from '../format';
 import { unreadCount } from '../phone/Phone';
 import { Clock } from './Clock';
+import { EventChips } from './EventBanner';
 import { NeedsBars } from './NeedsBars';
 
 function MoneyChip(): JSX.Element {
@@ -122,6 +123,7 @@ export function TopBar(): JSX.Element {
             </span>
           )}
         </button>
+        <EventChips />
       </div>
     </header>
   );

@@ -1,6 +1,7 @@
 import type { Action } from './actions';
 import type { SimResult } from './events';
 import type { GameState } from './state';
+import { finishAduLaris } from './systems/aduLaris';
 import { petCat } from './systems/cat';
 import {
   answerCredit,
@@ -21,8 +22,10 @@ import {
   topUpDigital,
   withdrawJar,
 } from './systems/bills';
-import { requestSleep } from './systems/dayEnd';
+import { claimReward, setOutfit } from './systems/dailyReward';
+import { requestSleep, setSahur } from './systems/dayEnd';
 import { collectDebt, forgiveDebt } from './systems/debt';
+import { castLine, eatFish, resolveCatch, sellFish, stopFishing } from './systems/fishing';
 import { placeOrder } from './systems/market';
 import { deliverForMission, offerMissions } from './systems/missions';
 import { buyMeal, eatFromStock, startRest, stopRest } from './systems/needs';
@@ -37,8 +40,10 @@ import {
   toggleOpen,
   unpackBoxes,
 } from './systems/shop';
+import { finishSideJob } from './systems/sideJobs';
 import { chooseReply, giveGift, talkTo } from './systems/social';
 import { finishScene, readMessage } from './systems/story';
+import { joinEvent, liftGoods } from './systems/worldEvents';
 
 /** Validates and applies one player action. Invalid actions leave the state unchanged. */
 export function applyAction(state: GameState, action: Action): SimResult {
@@ -129,5 +134,29 @@ export function applyAction(state: GameState, action: Action): SimResult {
       return readMessage(state, action.id);
     case 'mission/deliver':
       return deliverForMission(state, action.missionId);
+    case 'flood/lift':
+      return liftGoods(state);
+    case 'event/join':
+      return joinEvent(state, action.place);
+    case 'ramadan/sahur':
+      return setSahur(state, action.on);
+    case 'sideJob/finish':
+      return finishSideJob(state, action.jobId, action.score);
+    case 'fishing/cast':
+      return castLine(state);
+    case 'fishing/resolve':
+      return resolveCatch(state, action.success);
+    case 'fishing/stop':
+      return stopFishing(state);
+    case 'fishing/sell':
+      return sellFish(state);
+    case 'player/eatFish':
+      return eatFish(state, action.fishId);
+    case 'player/outfit':
+      return setOutfit(state, action.outfit);
+    case 'reward/claim':
+      return claimReward(state, action.realDate);
+    case 'aduLaris/finish':
+      return finishAduLaris(state, action.served, action.avgStars);
   }
 }

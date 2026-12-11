@@ -38,7 +38,8 @@ function placeFromSim(): void {
 export function Player(): JSX.Element {
   const group = useRef<Group>(null);
   const motion = useRef({ yaw: 0, y: 0, bobPhase: 0, bob: 0, sinceReport: 0, reported: STILL });
-  const geometry = useMemo(() => buildPakDarmo(), []);
+  const outfit = useGameStore((s) => s.sim.player.outfit);
+  const geometry = useMemo(() => buildPakDarmo(outfit), [outfit]);
   useEffect(() => () => geometry.dispose(), [geometry]);
   const { flat, silhouette } = worldMaterials();
 

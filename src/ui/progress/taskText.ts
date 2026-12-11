@@ -12,6 +12,9 @@ export function taskLabel(task: TaskSpec): string {
     case 'talks':
     case 'gifts':
     case 'sweeps':
+    case 'fish':
+    case 'jobs':
+    case 'joined':
       return t(`tasks.${task.kind}`, { target: task.count });
     case 'profit':
       return t('tasks.profit', { amount: formatRupiah(task.amount) });

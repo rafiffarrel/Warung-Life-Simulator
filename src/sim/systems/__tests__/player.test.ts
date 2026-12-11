@@ -18,6 +18,11 @@ describe('player state', () => {
       activity: 'free',
       needs: NEEDS.start,
       restUntil: null,
+      away: null,
+      fishing: null,
+      pantry: {},
+      cosmetics: [],
+      outfit: null,
     });
   });
 });
@@ -32,6 +37,11 @@ describe('setPlayerPosition', () => {
       activity: 'free',
       needs: NEEDS.start,
       restUntil: null,
+      away: null,
+      fishing: null,
+      pantry: {},
+      cosmetics: [],
+      outfit: null,
     });
     expect(events).toEqual([]);
   });
@@ -75,6 +85,11 @@ describe('teleportHome', () => {
       activity: 'free',
       needs: NEEDS.start,
       restUntil: null,
+      away: null,
+      fishing: null,
+      pantry: {},
+      cosmetics: [],
+      outfit: null,
     });
   });
 

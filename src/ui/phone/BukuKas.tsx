@@ -34,12 +34,15 @@ function Row({
   );
 }
 
-/** Money moved outside the warung's profit: bills, savings, renovations and mission prizes. */
-const BILL_LINES = ['rent', 'tuition', 'jarIn', 'investment', 'rewards'] as const;
+/**
+ * Money moved outside the warung's profit: bills, savings, renovations,
+ * prizes and bonuses, and what side jobs and fish brought in.
+ */
+const BILL_LINES = ['rent', 'tuition', 'jarIn', 'investment', 'rewards', 'sideIncome'] as const;
 
-/** Rewards come in; everything else goes out (a celengan withdrawal shows as money back). */
+/** Prizes and side income come in; the rest goes out (a celengan withdrawal shows as money back). */
 function signed(key: (typeof BILL_LINES)[number], amount: number): string {
-  const out = key === 'rewards' ? -amount : amount;
+  const out = key === 'rewards' || key === 'sideIncome' ? -amount : amount;
   return out > 0 ? `−${formatRupiah(out)}` : `+${formatRupiah(-out)}`;
 }
 
@@ -61,6 +64,7 @@ export function DaySheet({ stats }: { readonly stats: DayStats }): JSX.Element {
       {stats.debtForgiven > 0 && (
         <Row label={t('bukuKas.debtForgiven')} value={minus(stats.debtForgiven)} />
       )}
+      {stats.stolen > 0 && <Row label={t('bukuKas.stolen')} value={minus(stats.stolen)} />}
       <Row label={t('bukuKas.profit')} value={formatRupiah(profitOf(stats))} strong />
       {(stats.creditSales > 0 ||
         stats.debtCollected > 0 ||

@@ -303,3 +303,88 @@ export function QrIcon({ size = 30, className }: IconProps): JSX.Element {
     </svg>
   );
 }
+
+/** Hadiah: a wrapped gift box. */
+export function GiftIcon({ size = 30, className }: IconProps): JSX.Element {
+  return (
+    <svg width={size} height={size} viewBox="0 0 32 32" aria-hidden className={className}>
+      <rect
+        x="5"
+        y="13"
+        width="22"
+        height="15"
+        rx="2"
+        fill="#e08a63"
+        stroke="#2b2420"
+        strokeWidth="1.8"
+      />
+      <rect
+        x="3.5"
+        y="9"
+        width="25"
+        height="5"
+        rx="1.5"
+        fill="#c4643f"
+        stroke="#2b2420"
+        strokeWidth="1.8"
+      />
+      <path d="M16 9v19" stroke="#f2b632" strokeWidth="3.2" />
+      <path
+        d="M16 9c-2-4-7-5-7-2s4 2 7 2zM16 9c2-4 7-5 7-2s-4 2-7 2z"
+        fill="#f2b632"
+        stroke="#2b2420"
+        strokeWidth="1.5"
+        strokeLinejoin="round"
+      />
+    </svg>
+  );
+}
+
+/** Adu Laris: a trophy cup. */
+export function TrophyIcon({ size = 30, className }: IconProps): JSX.Element {
+  return (
+    <svg width={size} height={size} viewBox="0 0 32 32" aria-hidden className={className}>
+      <path
+        d="M9 5h14v7a7 7 0 0 1-14 0z"
+        fill="#f2b632"
+        stroke="#2b2420"
+        strokeWidth="1.8"
+        strokeLinejoin="round"
+      />
+      <path
+        d="M9 7H5a4 4 0 0 0 5 6M23 7h4a4 4 0 0 1-5 6"
+        fill="none"
+        stroke="#2b2420"
+        strokeWidth="1.8"
+        strokeLinecap="round"
+      />
+      <path d="M16 19v5" stroke="#2b2420" strokeWidth="2.2" />
+      <rect
+        x="10"
+        y="24"
+        width="12"
+        height="4"
+        rx="1"
+        fill="#c4643f"
+        stroke="#2b2420"
+        strokeWidth="1.8"
+      />
+    </svg>
+  );
+}
+
+/** A fish, for the pantry and the fishing card. */
+export function FishIcon({ size = 30, className }: IconProps): JSX.Element {
+  return (
+    <svg width={size} height={size} viewBox="0 0 32 32" aria-hidden className={className}>
+      <path
+        d="M4 16c4-6 13-8 19-2l5-4v12l-5-4c-6 6-15 4-19-2z"
+        fill="#5fb8b2"
+        stroke="#2b2420"
+        strokeWidth="1.8"
+        strokeLinejoin="round"
+      />
+      <circle cx="10" cy="15" r="1.4" fill="#2b2420" />
+    </svg>
+  );
+}

@@ -96,7 +96,7 @@ describe('chatting', () => {
     const met = talkTo(besides('mangUjang'), 'mangUjang').state;
     const rainy: GameState = {
       ...met,
-      world: { weather: { ...met.world.weather, current: 'hujan' } },
+      world: { ...met.world, weather: { ...met.world.weather, current: 'hujan' } },
     };
     const ids = candidates(rainy, 'mangUjang').map((n) => n.id);
     expect(ids).toContain('mangUjang.rain');

@@ -7,13 +7,13 @@ import { atTime } from '../../sim/__tests__/support/run';
 import { createInitialState, type GameState, type Vec2 } from '../../sim/state';
 import {
   CAT_FOCUS_ID,
-  INTERACTION_LABEL,
   actionFor,
   canApproach,
   interactableById,
   isAvailable,
   nearestTargetId,
   npcFocusId,
+  placeLabel,
   sheetFor,
   targetAction,
   targetAvailable,
@@ -67,7 +67,7 @@ describe('nearestTargetId', () => {
 describe('interactions', () => {
   it('turn a bed into a sleep request with a Tidur label', () => {
     expect(actionFor(a)).toEqual({ type: 'player/sleep' });
-    expect(t(INTERACTION_LABEL.bed)).toBe(id.action.bed);
+    expect(t(placeLabel(a))).toBe(id.action.bed);
   });
 
   it('map every place to its action', () => {
@@ -87,7 +87,45 @@ describe('interactions', () => {
     expect(byKind('broom').map(actionFor)).toEqual([{ type: 'shop/sweep' }]);
     expect(actionFor(place('jar'))).toBeNull();
     expect(actionFor(place('landlord'))).toBeNull();
-    for (const def of INTERACTABLES) expect(t(INTERACTION_LABEL[def.kind])).not.toContain('.');
+    expect(byKind('fishing').map(actionFor)).toEqual([{ type: 'fishing/cast' }]);
+    expect(byKind('sellFish').map(actionFor)).toEqual([{ type: 'fishing/sell' }]);
+    expect(byKind('gathering').map(actionFor)).toEqual([
+      { type: 'event/join', place: 'masjid' },
+      { type: 'event/join', place: 'lapangan' },
+    ]);
+    expect(byKind('sideJob').map(actionFor)).toEqual([null, null, null]);
+    for (const def of INTERACTABLES) expect(t(placeLabel(def))).not.toContain('.');
+    expect(t(placeLabel(place('gathering')))).toBe(id.events.action.masjid);
+    expect(t(placeLabel(place('sideJob')))).toBe(id.jobs.names.sawah);
+  });
+
+  it('offer fishing, fish selling, gatherings and side jobs at their times', () => {
+    const state = createInitialState(1);
+    expect(isAvailable(place('fishing'), atTime(state, 8))).toBe(true);
+    expect(isAvailable(place('fishing'), atTime(state, 22))).toBe(false);
+    const sell = place('sellFish');
+    expect(isAvailable(sell, atTime(state, 12))).toBe(false);
+    const carrying = { ...state, player: { ...state.player, pantry: { wader: 1 } } };
+    expect(isAvailable(sell, atTime(carrying, 12))).toBe(true);
+    expect(isAvailable(sell, atTime(carrying, 22))).toBe(false);
+    const masjid = place('gathering');
+    const friday = { ...state, clock: { ...state.clock, day: 5 } };
+    expect(isAvailable(masjid, atTime(friday, 12))).toBe(true);
+    expect(isAvailable(masjid, atTime(friday, 15))).toBe(false);
+    const sawah = place('sideJob');
+    expect(isAvailable(sawah, atTime(state, 17))).toBe(true);
+    expect(isAvailable(sawah, atTime(state, 12))).toBe(false);
+    const done = {
+      ...atTime(state, 17),
+      world: { ...state.world, jobsDone: { day: 1, ids: ['sawah' as const] } },
+    };
+    expect(isAvailable(sawah, done)).toBe(false);
+    const busy = {
+      ...atTime(state, 17),
+      player: { ...state.player, activity: 'counter' as const },
+    };
+    expect(isAvailable(sawah, busy)).toBe(false);
+    expect(isAvailable(place('fishing'), { ...busy, clock: atTime(state, 8).clock })).toBe(false);
   });
 
   it('offer each place only when it makes sense', () => {

@@ -2,6 +2,7 @@ import type { JSX } from 'react';
 import { useGameStore } from './store/gameStore';
 import { useUiStore } from './store/uiStore';
 import { CounterView } from './ui/counter/CounterView';
+import { FishingOverlay } from './ui/fishing/FishingOverlay';
 import { FoodSheet } from './ui/food/FoodSheet';
 import { useDayReport } from './ui/hooks/useDayReport';
 import { useKeyboard } from './ui/hooks/useKeyboard';
@@ -9,12 +10,15 @@ import { usePauseForMenus } from './ui/hooks/usePauseForMenus';
 import { usePauseWhenHidden } from './ui/hooks/usePauseWhenHidden';
 import { useTalk } from './ui/hooks/useTalk';
 import { ActionButton } from './ui/hud/ActionButton';
+import { AwayOverlay } from './ui/hud/AwayOverlay';
 import { DevOverlay } from './ui/hud/DevOverlay';
+import { FloodCard } from './ui/hud/EventBanner';
 import { Joystick } from './ui/hud/Joystick';
 import { RestOverlay } from './ui/hud/RestOverlay';
 import { SalePops } from './ui/hud/SalePops';
 import { Toasts } from './ui/hud/Toasts';
 import { TopBar } from './ui/hud/TopBar';
+import { SideJobSheet } from './ui/minigames/SideJobSheet';
 import { Phone } from './ui/phone/Phone';
 import { CelenganSheet } from './ui/places/CelenganSheet';
 import { LandlordSheet } from './ui/places/LandlordSheet';
@@ -51,11 +55,15 @@ export function App(): JSX.Element {
       <SalePops />
       {roam && <Joystick />}
       {roam && <ActionButton />}
+      <FloodCard />
       <RestOverlay />
+      <AwayOverlay />
+      <FishingOverlay />
       <CounterView />
       <Phone />
       <PriceEditor />
       <FoodSheet />
+      <SideJobSheet />
       <TalkSheet />
       <LevelSheet />
       <CelenganSheet />

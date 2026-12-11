@@ -1,5 +1,20 @@
-import { CUSTOMERS, DEMAND, DIGITAL, QRIS, REPUTATION, SHOP, SOCIAL } from '../../config/game';
-import { ITEMS, type Category, type ItemDef, type ItemId, type TimeCurve } from '../../content/items';
+import {
+  CUSTOMERS,
+  DEMAND,
+  DIGITAL,
+  GROUP_ORDER,
+  QRIS,
+  REPUTATION,
+  SHOP,
+  SOCIAL,
+} from '../../config/game';
+import {
+  ITEMS,
+  type Category,
+  type ItemDef,
+  type ItemId,
+  type TimeCurve,
+} from '../../content/items';
 import { NPC_IDS, NPCS, type NpcDef, type NpcId } from '../../content/npcs';
 import { CUSTOMER_ORIGINS, QUEUE_SPOTS } from '../../content/village';
 import { toast, type RejectReason, type SimEvent, type SimResult } from '../events';
@@ -10,6 +25,7 @@ import type {
   CustomerOutcome,
   DigitalWant,
   GameState,
+  MarketState,
   NpcState,
   OrderLine,
   SaleLine,
@@ -17,7 +33,7 @@ import type {
   Vec2,
 } from '../state';
 import { SECONDS_PER_HOUR, secondsIntoDay } from '../time';
-import { sellableItems, stockableItems } from './market';
+import { fairPrice, sellableItems, stockableItems } from './market';
 import { computeModifiers } from './modifiers';
 import { cachedRoute, headingOf, moveToward, walkAlong } from './movement';
 import { isWalking } from './npcSchedule';
@@ -99,9 +115,15 @@ const weightsOf = (weights: readonly number[]): [number, number][] =>
 
 type CategoryDemand = Readonly<Partial<Record<Category, number>>>;
 
+/** Event boosts on top of the category demand: single goods, and a chance of one more line. */
+export interface WantBoost {
+  readonly itemDemand?: Readonly<Partial<Record<ItemId, number>>>;
+  readonly extraLine?: number;
+}
+
 /**
  * What a customer comes in for: 1–3 different items, weighted by demand,
- * time of day and the upgrades that make a category more popular.
+ * time of day and the upgrades and events that make goods more popular.
  */
 export function sampleWants(
   rng: Rng,
@@ -109,16 +131,25 @@ export function sampleWants(
   items: readonly ItemDef[],
   demand: CategoryDemand = {},
   level = 1,
+  boost: WantBoost = {},
 ): OrderLine[] {
-  const extra = level > 1 && rng.chance(CUSTOMERS.levelExtraLine * (level - 1)) ? 1 : 0;
+  const extraChance = CUSTOMERS.levelExtraLine * (level - 1) + (boost.extraLine ?? 0);
+  const extra = extraChance > 0 && rng.chance(extraChance) ? 1 : 0;
   const lineCount = rng.weighted(weightsOf(CUSTOMERS.lineCountWeights)) + extra;
   const pool = [...items];
   const wants: OrderLine[] = [];
+  const itemBoost = boost.itemDemand ?? {};
   for (let n = 0; n < lineCount && pool.length > 0; n += 1) {
     const item = rng.weighted(
       pool.map(
         (i) =>
-          [i, i.demandWeight * curveFactor(i.curve, hour) * (demand[i.category] ?? 1)] as const,
+          [
+            i,
+            i.demandWeight *
+              curveFactor(i.curve, hour) *
+              (demand[i.category] ?? 1) *
+              (itemBoost[i.id] ?? 1),
+          ] as const,
       ),
     );
     pool.splice(pool.indexOf(item), 1);
@@ -203,12 +234,33 @@ export function digitalOrder(
   return { wants: [{ itemId: want.itemId, qty: 1 }], digital: { itemId: want.itemId, number } };
 }
 
+/**
+ * A rombongan's order: three or four different goods that are on the shelf,
+ * several of each (a big order to bag and count change for).
+ */
+export function sampleGroupWants(rng: Rng, state: GameState): OrderLine[] {
+  const pool = sellableItems(state).filter(
+    (i) => i.category !== 'digital' && unitsOf(state.shop.shelf, i.id) > 0,
+  );
+  const [minLines, maxLines] = GROUP_ORDER.lines;
+  const [minQty, maxQty] = GROUP_ORDER.qty;
+  const lineCount = minLines + Math.floor(rng.next() * (maxLines - minLines + 1));
+  const wants: OrderLine[] = [];
+  for (let n = 0; n < lineCount && pool.length > 0; n += 1) {
+    const item = rng.weighted(pool.map((i) => [i, i.demandWeight] as const));
+    pool.splice(pool.indexOf(item), 1);
+    wants.push({ itemId: item.id, qty: minQty + Math.floor(rng.next() * (maxQty - minQty + 1)) });
+  }
+  return wants;
+}
+
 function createCustomer(
   rng: Rng,
   state: GameState,
   id: number,
   slot: number,
   npcId: NpcId | null,
+  group = false,
 ): Customer {
   const look = Math.floor(rng.next() * 0x7fffffff);
   const def = npcId ? NPCS[npcId] : null;
@@ -219,20 +271,28 @@ function createCustomer(
       : originHome(Math.floor(rng.next() * CUSTOMER_ORIGINS.length));
   const mods = computeModifiers(state);
   const items = sellableItems(state);
-  const sampled = def
-    ? sampleResidentWants(rng, def, hourOf(state), items, mods.categoryDemand)
-    : sampleWants(rng, hourOf(state), items, mods.categoryDemand, state.progression.level);
+  const sampled = group
+    ? sampleGroupWants(rng, state)
+    : def
+      ? sampleResidentWants(rng, def, hourOf(state), items, mods.categoryDemand)
+      : sampleWants(rng, hourOf(state), items, mods.categoryDemand, state.progression.level, {
+          itemDemand: mods.itemDemand,
+          extraLine: mods.extraLine,
+        });
   const { wants, digital } = digitalOrder(rng, sampled);
   const path = pathToQueue(home, slot);
   const patienceMax =
-    patienceFor(state.reputation) * (def?.personality.patience ?? 1) * mods.patienceMult;
+    patienceFor(state.reputation) *
+    (def?.personality.patience ?? 1) *
+    mods.patienceMult *
+    (group ? GROUP_ORDER.patienceMult : 1);
   const vague =
     digital === null &&
     npc !== null &&
     npc.affinity >= SOCIAL.vagueMinAffinity &&
     rng.chance(SOCIAL.vagueChance);
   const wantsCredit = def !== null && rng.chance(def.creditChance);
-  const qris = !wantsCredit && mods.features.has('qris') && rng.chance(QRIS.share);
+  const qris = !group && !wantsCredit && mods.features.has('qris') && rng.chance(QRIS.share);
   return {
     id,
     look,
@@ -251,6 +311,7 @@ function createCustomer(
     vague,
     wantsCredit,
     qris,
+    group,
     digital,
     patience: patienceMax,
     patienceMax,
@@ -293,6 +354,26 @@ export function spawnCustomers(state: GameState, gameDtSec: number): SimResult {
       customers: [...state.customers, ...value.created],
     },
     events: [],
+  };
+}
+
+/**
+ * A rombongan walks up (a random event): one customer buying a lot for a
+ * group. Null when the warung is shut, the queue is full or the shelf is bare.
+ */
+export function spawnGroup(state: GameState): GameState | null {
+  const queued = state.customers.filter(inQueue).length;
+  if (!state.shop.open || queued >= queueSlots(state)) return null;
+  const { value, rng } = withRng(state.rng, (r) => {
+    const customer = createCustomer(r, state, state.nextId, queued, null, true);
+    return customer.wants.length > 0 ? customer : null;
+  });
+  if (!value) return null;
+  return {
+    ...state,
+    rng,
+    nextId: state.nextId + 1,
+    customers: [...state.customers, value],
   };
 }
 
@@ -411,6 +492,7 @@ export function resolveOrder(
   buyer: Buyer = GENERIC_BUYER,
   substitutes: readonly ItemDef[] = [],
   digitalBalance = 0,
+  market: MarketState | null = null,
 ): ResolvedOrder {
   const reserved = new Map<ItemId, number>();
   const chosen = new Set<ItemId>(wants.map((w) => w.itemId));
@@ -439,7 +521,7 @@ export function resolveOrder(
       continue;
     }
     const price = prices[itemId];
-    const ref = ITEMS[itemId].refPrice;
+    const ref = market ? fairPrice(market, itemId) : ITEMS[itemId].refPrice;
     if (!rng.chance(purchaseChance(price, ref, reputation, buyer.affinity, buyer.sensitivity))) {
       priceRejected += 1;
       if (priceBand(price, ref) === 'mahal' || priceBand(price, ref) === 'kemahalan')
@@ -474,6 +556,7 @@ function arriveAtCounter(state: GameState, customer: Customer): SimResult {
       buyerOf(state, customer),
       stockableItems(state),
       state.wallet.digital,
+      state.market,
     );
     return { resolved, style: tenderStyle(r) };
   });

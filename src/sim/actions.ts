@@ -1,9 +1,12 @@
+import type { FishId } from '../content/fish';
 import type { ItemId } from '../content/items';
 import type { MissionId } from '../content/missions';
 import type { NpcId } from '../content/npcs';
+import type { CosmeticId } from '../content/rewards';
+import type { SideJobId } from '../content/sideJobs';
 import type { MessageId } from '../content/story';
 import type { UpgradeId } from '../content/upgrades';
-import type { ExchangePlace } from '../content/village';
+import type { ExchangePlace, LocationId } from '../content/village';
 import type { Denom, Rupiah } from './money';
 import type { DeliveryMethod, EntityId, OrderLine, Vec2 } from './state';
 
@@ -61,4 +64,18 @@ export type Action =
   // story & missions
   | { readonly type: 'story/seen' }
   | { readonly type: 'message/read'; readonly id: MessageId }
-  | { readonly type: 'mission/deliver'; readonly missionId: MissionId };
+  | { readonly type: 'mission/deliver'; readonly missionId: MissionId }
+  // events & side content (mini-games report results; the sim validates and clamps them)
+  | { readonly type: 'flood/lift' }
+  | { readonly type: 'event/join'; readonly place: LocationId }
+  | { readonly type: 'ramadan/sahur'; readonly on: boolean }
+  | { readonly type: 'sideJob/finish'; readonly jobId: SideJobId; readonly score: number }
+  | { readonly type: 'fishing/cast' }
+  | { readonly type: 'fishing/resolve'; readonly success: boolean }
+  | { readonly type: 'fishing/stop' }
+  | { readonly type: 'fishing/sell' }
+  | { readonly type: 'player/eatFish'; readonly fishId: FishId }
+  | { readonly type: 'player/outfit'; readonly outfit: CosmeticId | null }
+  /** The UI passes the real date, `YYYY-MM-DD` (D-14). */
+  | { readonly type: 'reward/claim'; readonly realDate: string }
+  | { readonly type: 'aduLaris/finish'; readonly served: number; readonly avgStars: number };

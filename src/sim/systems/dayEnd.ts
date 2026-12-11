@@ -2,20 +2,35 @@ import { ECONOMY, NEEDS, REPUTATION, STATS, TIME } from '../../config/game';
 import { pipe, toast, type DayEndCause, type SimEvent, type SimResult } from '../events';
 import { pay, roundTo, walletTotal } from '../money';
 import { withRng } from '../rng';
-import { emptyDayStats, type ClockState, type GameState, type Needs } from '../state';
-import { SECONDS_PER_HOUR, calendarOf, dayStartTime, secondsIntoDay } from '../time';
+import {
+  emptyDayStats,
+  type ClockState,
+  type DayIndex,
+  type GameState,
+  type GameSec,
+  type Needs,
+} from '../state';
+import {
+  SECONDS_PER_DAY,
+  SECONDS_PER_HOUR,
+  calendarOf,
+  dayStartTime,
+  secondsIntoDay,
+} from '../time';
 import { billsMorning } from './bills';
+import { isRamadan } from './calendar';
 import { initialCat } from './cat';
 import { resolvePromises } from './debt';
 import { flushCourier } from './delivery';
 import { spoil } from './inventory';
-import { walkMarket, weekOf } from './market';
+import { expireSpikes, walkMarket, weekOf } from './market';
 import { rollDailies } from './missions';
 import { resetNpcs } from './npcSchedule';
 import { teleportHome } from './player';
 import { addToday, addTotals, buildReport, changeReputation } from './stats';
 import { morningMessages } from './story';
 import { planDayWeather } from './weather';
+import { morningEvents, resolveFlood } from './worldEvents';
 
 /** True once the night has gone past the doze-off hour. */
 export function shouldDozeOff(clock: ClockState): boolean {
@@ -30,7 +45,22 @@ export function requestSleep(state: GameState): SimResult {
   return endDay(state, 'sleep');
 }
 
-/** Puts the warung to bed: the courier drops off, customers go home, the shutters come down. */
+/** Switches getting up for sahur during Ramadan on or off. */
+export function setSahur(state: GameState, on: boolean): SimResult {
+  return { state: { ...state, world: { ...state.world, sahur: on } }, events: [] };
+}
+
+/** When Pak Darmo wakes on `day`: 05:00, or 03:00 for sahur in Ramadan when he chose to. */
+export function wakeTime(state: GameState, day: DayIndex): GameSec {
+  return state.world.sahur && isRamadan(day)
+    ? (day - 1) * SECONDS_PER_DAY + TIME.sahurHour * SECONDS_PER_HOUR
+    : dayStartTime(day);
+}
+
+/**
+ * Puts the warung to bed: the courier drops off, customers go home, the
+ * shutters come down, any line in the pond is reeled in and the power comes back.
+ */
 function closeUp(state: GameState): SimResult {
   const flushed = flushCourier(state);
   return {
@@ -39,7 +69,14 @@ function closeUp(state: GameState): SimResult {
       customers: [],
       checkout: null,
       shop: { ...flushed.state.shop, open: false },
-      player: { ...flushed.state.player, activity: 'free', restUntil: null },
+      player: {
+        ...flushed.state.player,
+        activity: 'free',
+        restUntil: null,
+        away: null,
+        fishing: null,
+      },
+      world: { ...flushed.state.world, events: [] },
     },
     events: flushed.events,
   };
@@ -85,7 +122,8 @@ function wakeNeeds(needs: Needs, cause: DayEndCause): Needs {
 export function endDay(state: GameState, cause: DayEndCause): SimResult {
   const day = state.clock.day + 1;
   const fainted = cause === 'faint' ? faint(state) : { state, events: [] };
-  const closed = closeUp(fainted.state);
+  const flooded = resolveFlood(fainted.state, true);
+  const closed = closeUp(flooded.state);
   const spoiled = spoilOvernight(closed.state, day);
   const report = buildReport(spoiled.state);
   const stats = {
@@ -97,8 +135,9 @@ export function endDay(state: GameState, cause: DayEndCause): SimResult {
   };
 
   const week = weekOf(day);
-  const market =
+  const walked =
     week === state.market.week ? state.market : walkMarket(state.market, state.seed, week);
+  const market = expireSpikes(walked, day);
 
   const { weather } = state.world;
   const previous = weather.plan[weather.plan.length - 1] ?? weather.current;
@@ -109,6 +148,7 @@ export function endDay(state: GameState, cause: DayEndCause): SimResult {
 
   const events: SimEvent[] = [
     ...fainted.events,
+    ...flooded.events,
     ...closed.events,
     ...spoiled.events,
     { type: 'day/ended', day: state.clock.day, cause, report },
@@ -121,8 +161,8 @@ export function endDay(state: GameState, cause: DayEndCause): SimResult {
     rng,
     stats,
     market,
-    clock: { t: dayStartTime(day), day },
-    world: { ...state.world, weather: { current, plan } },
+    clock: { t: wakeTime(state, day), day },
+    world: { ...spoiled.state.world, weather: { current, plan } },
     cat: initialCat(),
   });
   const morning = resetNpcs({
@@ -134,6 +174,7 @@ export function endDay(state: GameState, cause: DayEndCause): SimResult {
     (s) => resolvePromises(s, day),
     morningMessages,
     billsMorning,
+    morningEvents,
   );
   return { state: started.state, events: [...events, ...started.events] };
 }

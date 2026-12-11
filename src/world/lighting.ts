@@ -101,8 +101,11 @@ export function blendLook(a: WeatherLook, b: WeatherLook, t: number): WeatherLoo
   };
 }
 
-/** Everything the scene's lights need for a minute of the day under a given weather. */
-export function lightingAt(minute: number, look: WeatherLook): LightingSample {
+/**
+ * Everything the scene's lights need for a minute of the day under a given
+ * weather; in a power cut the lamps and the bulb stay dark.
+ */
+export function lightingAt(minute: number, look: WeatherLook, powered = true): LightingSample {
   const sky = sampleSky(minute);
   const grey = (c: number): number => mixColor(c, overcastOf(c), look.gray);
   return {
@@ -113,7 +116,7 @@ export function lightingAt(minute: number, look: WeatherLook): LightingSample {
     sunColor: grey(sky.sunColor),
     sunIntensity: sky.sunIntensity * look.light * (1 - 0.5 * look.gray),
     sunDir: sunDirection(minute),
-    lamps: lampLevel(minute),
+    lamps: powered ? lampLevel(minute) : 0,
     fogNear: look.fogNear,
     fogFar: look.fogFar,
   };

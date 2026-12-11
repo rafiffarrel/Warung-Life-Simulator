@@ -34,6 +34,8 @@ const DAILY_IDS = [
   'harian_hadiah',
   'harian_sapu',
   'harian_untung',
+  'harian_mancing',
+  'harian_kerja',
 ] as const;
 
 export const MISSION_IDS = [...SIDE_IDS, ...DAILY_IDS] as const;
@@ -250,6 +252,8 @@ const DEFS: Readonly<Record<MissionId, Spec>> = {
   harian_hadiah: daily({ kind: 'gifts', count: 1 }, 10_000),
   harian_sapu: daily({ kind: 'sweeps', count: 1 }, 5_000),
   harian_untung: daily({ kind: 'profit', amount: 50_000 }, 20_000),
+  harian_mancing: daily({ kind: 'fish', count: 2 }, 10_000),
+  harian_kerja: daily({ kind: 'jobs', count: 1 }, 10_000),
 };
 
 export const MISSIONS: Readonly<Record<MissionId, MissionDef>> = Object.fromEntries(

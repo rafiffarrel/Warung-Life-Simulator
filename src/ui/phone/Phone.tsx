@@ -9,14 +9,18 @@ import {
   CartIcon,
   ChatIcon,
   FlagIcon,
+  GiftIcon,
   HammerIcon,
   LedgerIcon,
   MapIcon,
+  TrophyIcon,
 } from '../components/Icons';
 import { Sheet } from '../components/Sheet';
+import { AduLaris } from './AduLaris';
 import { Belanja } from './Belanja';
 import { BukuKas } from './BukuKas';
 import { BukuUtang } from './BukuUtang';
+import { Hadiah, useRewardWaiting } from './Hadiah';
 import { Misi } from './Misi';
 import { Pesan } from './Pesan';
 import { Peta } from './Peta';
@@ -34,6 +38,8 @@ const APPS: readonly { id: AppId; icon: JSX.Element; tint: string }[] = [
   { id: 'pesan', icon: <ChatIcon size={40} />, tint: 'bg-paddy-light' },
   { id: 'misi', icon: <FlagIcon size={40} />, tint: 'bg-paddy-light' },
   { id: 'peta', icon: <MapIcon size={40} />, tint: 'bg-cream-dark' },
+  { id: 'hadiah', icon: <GiftIcon size={40} />, tint: 'bg-terracotta-light' },
+  { id: 'aduLaris', icon: <TrophyIcon size={40} />, tint: 'bg-paddy-light' },
 ];
 
 /** Messages not opened yet. */
@@ -45,6 +51,7 @@ function Badge({ app }: { readonly app: AppId }): JSX.Element | null {
   const boxes = useGameStore((s) => s.sim.boxes.length);
   const unread = useGameStore((s) => unreadCount(s.sim));
   const rentOwed = useGameStore((s) => s.sim.bills.rentOwed > 0);
+  const reward = useRewardWaiting();
   if (app === 'belanja' && boxes > 0) {
     return (
       <span
@@ -61,6 +68,14 @@ function Badge({ app }: { readonly app: AppId }): JSX.Element | null {
       >
         {unread}
       </span>
+    );
+  }
+  if (app === 'hadiah' && reward) {
+    return (
+      <span
+        className="absolute right-3 top-1 h-4 w-4 rounded-full bg-sun"
+        aria-label={t('phone.badgeReward')}
+      />
     );
   }
   if (app === 'tagihan' && rentOwed) {
@@ -107,9 +122,11 @@ const SCREENS: Readonly<Record<AppId, () => JSX.Element>> = {
   pesan: Pesan,
   misi: Misi,
   peta: Peta,
+  hadiah: Hadiah,
+  aduLaris: AduLaris,
 };
 
-/** Pak Darmo's phone: shopping, books, renovations, bills, messages, missions and the map. */
+/** Pak Darmo's phone: shopping, books, renovations, bills, messages, missions, the map, rewards and Adu Laris. */
 export function Phone(): JSX.Element | null {
   const overlay = useUiStore((s) => s.overlay);
   const app = useUiStore((s) => s.phoneApp);

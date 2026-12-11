@@ -22,14 +22,7 @@ export type Speaker = 'raka' | 'darmo' | 'narrator';
 
 /** Backdrops drawn with SVG shapes behind a scene. */
 export type SceneId =
-  | 'kampus'
-  | 'kost'
-  | 'kafe'
-  | 'kantor'
-  | 'aula'
-  | 'perpustakaan'
-  | 'ruangSidang'
-  | 'wisuda';
+  'kampus' | 'kost' | 'kafe' | 'kantor' | 'aula' | 'perpustakaan' | 'ruangSidang' | 'wisuda';
 
 export type Variant = 'normal' | 'sad';
 
@@ -120,14 +113,7 @@ export function beatForSemester(semester: number): BeatDef | null {
 
 /** Little drawn postcards Raka sends with some messages. */
 export type PostcardId =
-  | 'stasiun'
-  | 'kampus'
-  | 'kost'
-  | 'kafe'
-  | 'kantor'
-  | 'piala'
-  | 'perpustakaan'
-  | 'toga';
+  'stasiun' | 'kampus' | 'kost' | 'kafe' | 'kantor' | 'piala' | 'perpustakaan' | 'toga';
 
 export const MESSAGE_IDS = [
   'intro',

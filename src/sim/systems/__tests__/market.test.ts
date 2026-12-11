@@ -26,7 +26,9 @@ describe('what can be stocked', () => {
     const ids = stockableItems(createInitialState(1)).map((i) => i.id);
     expect(ids).toContain('mi_instan_goreng');
     expect(ids).not.toContain('kecap_sachet');
-    expect(ids).not.toContain('bendera_kecil');
+    // Day 1 is 1 Agustus, so the little flags are in season; Lebaran goods are not.
+    expect(ids).toContain('bendera_kecil');
+    expect(ids).not.toContain('sirup_botol');
     expect(ids).not.toContain('pulsa_10k');
     const lv = (level: number): GameState => {
       const s = createInitialState(1);

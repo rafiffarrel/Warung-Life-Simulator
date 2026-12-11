@@ -1,21 +1,25 @@
 import { useState, type JSX, type ReactNode } from 'react';
 import { PROGRESSION, TUITION } from '../../config/game';
 import { levelDef } from '../../content/levels';
+import { CALENDAR_EVENTS } from '../../content/events';
 import { MISSIONS, isSideMission, type MissionId, type Reward } from '../../content/missions';
 import type { NpcId } from '../../content/npcs';
-import { LANDLORD_SPOT } from '../../content/village';
-import { t } from '../../i18n';
+import { SIDE_JOB_LIST } from '../../content/sideJobs';
+import { LANDLORD_SPOT, LOCATIONS } from '../../content/village';
+import { formatClock, t } from '../../i18n';
 import type { GameState } from '../../sim/state';
 import { tuitionDueDay, tuitionFor } from '../../sim/systems/bills';
+import { isRamadan, upcomingEvents } from '../../sim/systems/calendar';
 import { atMaxLevel } from '../../sim/systems/progression';
 import { sinceMorning } from '../../sim/systems/tasks';
+import { calendarOf } from '../../sim/time';
 import { useGameStore } from '../../store/gameStore';
 import { useUiStore, type MapTarget } from '../../store/uiStore';
 import { formatRupiah, itemName, missionTitle, npcName, upgradeName } from '../format';
 import { TaskList } from '../progress/LevelSheet';
 import { taskRow } from '../progress/taskText';
 
-type Tab = 'utama' | 'warga' | 'harian';
+type Tab = 'utama' | 'warga' | 'harian' | 'acara';
 
 function Card({
   title,
@@ -222,11 +226,105 @@ function Harian({ sim }: { readonly sim: GameState }): JSX.Element {
   );
 }
 
-/** Goals in three tabs: the main story, residents' requests and today's tasks. */
+function SahurToggle({ on }: { readonly on: boolean }): JSX.Element {
+  const dispatch = useGameStore((s) => s.dispatch);
+  return (
+    <Card title={t('events.ramadan.title')} sub={t('events.ramadan.sahurHint')}>
+      <div className="flex items-center justify-between gap-2">
+        <span className="text-sm font-bold">{t('events.ramadan.sahur')}</span>
+        <div role="radiogroup" aria-label={t('events.ramadan.sahur')} className="flex gap-1">
+          {[true, false].map((value) => (
+            <button
+              key={String(value)}
+              type="button"
+              role="radio"
+              aria-checked={on === value}
+              onClick={() => dispatch({ type: 'ramadan/sahur', on: value })}
+              className={`min-h-10 rounded-xl px-4 text-sm font-extrabold ${
+                on === value ? 'bg-teal text-cream' : 'bg-cream-dark text-ink-soft'
+              }`}
+            >
+              {value ? t('events.ramadan.on') : t('events.ramadan.off')}
+            </button>
+          ))}
+        </div>
+      </div>
+    </Card>
+  );
+}
+
+/** The week's gatherings (each only at its next time), Ramadan's sahur choice and side jobs. */
+function Acara({ sim }: { readonly sim: GameState }): JSX.Element {
+  const today = sim.clock.day;
+  const next = upcomingEvents(sim).filter((e, i, all) => all.findIndex((o) => o.id === e.id) === i);
+  const joined = sim.world.joined.day === today ? sim.world.joined.ids : [];
+  return (
+    <div className="space-y-3">
+      {isRamadan(today) && <SahurToggle on={sim.world.sahur} />}
+      {next.length === 0 && (
+        <p className="p-4 text-center text-sm text-ink-soft">{t('events.none')}</p>
+      )}
+      {next.map(({ id, day }) => {
+        const def = CALENDAR_EVENTS[id];
+        const time = formatClock(def.from);
+        const when =
+          day === today
+            ? t('events.today', { time })
+            : t('events.at', { weekday: t(`calendar.weekday.${calendarOf(day).weekday}`), time });
+        const join = def.join;
+        return (
+          <Card key={id} title={t(`events.names.${id}`)} sub={when}>
+            <p className="text-sm">{t(`events.about.${id}`)}</p>
+            {join && day === today && joined.includes(id) && (
+              <p className="text-xs font-bold text-paddy-dark">{t('events.joined')}</p>
+            )}
+            {join && !(day === today && joined.includes(id)) && (
+              <>
+                <p className="text-xs font-semibold text-teal-dark">
+                  {t('events.joinAt', { place: t(`peta.places.${join.at}`) })}
+                </p>
+                <MapButton
+                  target={{
+                    kind: 'place',
+                    pos: LOCATIONS[join.at],
+                    label: `peta.places.${join.at}`,
+                  }}
+                />
+              </>
+            )}
+          </Card>
+        );
+      })}
+      {SIDE_JOB_LIST.map((job) => (
+        <Card
+          key={job.id}
+          title={t(`jobs.names.${job.id}`)}
+          sub={job.windows
+            .map(([from, to]) => `${formatClock(from)}–${formatClock(to)}`)
+            .join(', ')}
+        >
+          <p className="text-sm">{t(`jobs.about.${job.id}`)}</p>
+          <p className="text-xs text-ink-soft">
+            {t('jobs.wage', {
+              amount: formatRupiah(job.wage),
+              energi: job.energi,
+              minutes: job.minutes,
+            })}
+          </p>
+          <MapButton
+            target={{ kind: 'place', pos: LOCATIONS[job.at], label: `peta.places.${job.at}` }}
+          />
+        </Card>
+      ))}
+    </div>
+  );
+}
+
+/** Goals in four tabs: the main story, residents' requests, today's tasks and village events. */
 export function Misi(): JSX.Element {
   const sim = useGameStore((s) => s.sim);
   const [tab, setTab] = useState<Tab>('utama');
-  const tabs: readonly Tab[] = ['utama', 'warga', 'harian'];
+  const tabs: readonly Tab[] = ['utama', 'warga', 'harian', 'acara'];
   return (
     <div className="flex h-full flex-col">
       <div role="tablist" className="mx-3 mb-2 flex gap-1 rounded-2xl bg-cream-dark p-1">
@@ -249,6 +347,7 @@ export function Misi(): JSX.Element {
         {tab === 'utama' && <Utama sim={sim} />}
         {tab === 'warga' && <Warga sim={sim} />}
         {tab === 'harian' && <Harian sim={sim} />}
+        {tab === 'acara' && <Acara sim={sim} />}
       </div>
     </div>
   );

@@ -68,6 +68,7 @@ describe('updateWeather', () => {
   const withPlan = {
     ...base,
     world: {
+      ...base.world,
       weather: { current: 'cerah' as const, plan: ['cerah', 'hujan', 'hujan', 'berawan'] as const },
     },
   };

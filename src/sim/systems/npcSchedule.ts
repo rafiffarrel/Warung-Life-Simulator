@@ -1,4 +1,5 @@
 import { SOCIAL } from '../../config/game';
+import { CALENDAR_EVENT_LIST } from '../../content/events';
 import {
   NPC_IDS,
   NPCS,
@@ -9,8 +10,9 @@ import {
 } from '../../content/npcs';
 import { LOCATIONS, buildingById, doorstep } from '../../content/village';
 import { NAV_GRID, cellAt, cellCenter, isWalkable, nearestWalkable } from '../spatial/navGrid';
-import type { ClockState, GameState, NpcState, Vec2 } from '../state';
+import type { ClockState, DayIndex, GameState, NpcState, Vec2 } from '../state';
 import { calendarOf, minuteOfDay, type WeekdayId } from '../time';
+import { fallsOn } from './calendar';
 import { cachedRoute, walkAlong } from './movement';
 
 // ---------------------------------------------------------------------------
@@ -62,8 +64,30 @@ const JUMATAN: ScheduleEntry = {
   busy: true,
 };
 
-/** The schedule entry in force at `minute` on `weekday`, with Friday prayers on top (D-08). */
-export function entryAt(def: NpcDef, weekday: WeekdayId, minute: number): ScheduleEntry {
+/** A village gathering on `day` at `minute` that takes this resident along (pengajian, kerja bakti, 17-an). */
+export function gatheringEntry(npcId: NpcId, day: DayIndex, minute: number): ScheduleEntry | null {
+  const event = CALENDAR_EVENT_LIST.find(
+    (e) =>
+      e.join !== null &&
+      e.gathers.includes(npcId) &&
+      minute >= e.from &&
+      minute < e.to &&
+      fallsOn(e, day),
+  );
+  if (!event?.join) return null;
+  return { from: event.from, at: event.join.at, activity: event.gatherAs ?? 'ngobrol', busy: true };
+}
+
+/**
+ * The schedule entry in force at `minute` on `weekday`, with Friday prayers
+ * (D-08) and, when the game `day` is given, village gatherings on top.
+ */
+export function entryAt(
+  def: NpcDef,
+  weekday: WeekdayId,
+  minute: number,
+  day?: DayIndex,
+): ScheduleEntry {
   if (
     def.attendsJumatan &&
     weekday === 'jumat' &&
@@ -72,6 +96,8 @@ export function entryAt(def: NpcDef, weekday: WeekdayId, minute: number): Schedu
   ) {
     return JUMATAN;
   }
+  const gathering = day === undefined ? null : gatheringEntry(def.id, day, minute);
+  if (gathering) return gathering;
   let current: ScheduleEntry | undefined;
   for (const entry of def.schedule) {
     if (entry.from > minute) break;
@@ -81,7 +107,7 @@ export function entryAt(def: NpcDef, weekday: WeekdayId, minute: number): Schedu
 }
 
 export function entryNow(def: NpcDef, clock: ClockState): ScheduleEntry {
-  return entryAt(def, calendarOf(clock.day).weekday, minuteOfDay(clock));
+  return entryAt(def, calendarOf(clock.day).weekday, minuteOfDay(clock), clock.day);
 }
 
 const settle = (npc: NpcState, entry: ScheduleEntry): NpcState =>
@@ -182,7 +208,7 @@ export function updateNpcs(state: GameState, realDt: number): GameState {
   for (const id of NPC_IDS) {
     const def = NPCS[id];
     const before = state.npcs[id];
-    const after = stepNpc(def, before, entryAt(def, weekday, minute), dist);
+    const after = stepNpc(def, before, entryAt(def, weekday, minute, state.clock.day), dist);
     if (after !== before) {
       npcs[id] = after;
       changed = true;

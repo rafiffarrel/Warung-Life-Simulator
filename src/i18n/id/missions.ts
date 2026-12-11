@@ -24,6 +24,8 @@ export const missions = {
     harian_hadiah: 'Berbagi Rezeki',
     harian_sapu: 'Warung Bersih',
     harian_untung: 'Untung Hari Ini',
+    harian_mancing: 'Rezeki dari Kolam',
+    harian_kerja: 'Kerja Sampingan',
   } satisfies Record<MissionId, string>,
   intro: {
     euis_arisan:
@@ -63,6 +65,7 @@ export const misi = {
     utama: 'Utama',
     warga: 'Warga',
     harian: 'Harian',
+    acara: 'Acara',
   },
   main: {
     level: 'Naikkan warung ke Level {level}',

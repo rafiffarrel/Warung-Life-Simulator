@@ -199,7 +199,9 @@ function tuitionReserve(state: GameState): number {
 /** The upgrade the level's tasks ask for, then more shelf space, then the rest in price order. */
 function wantedUpgrade(state: GameState): UpgradeId | null {
   const { level } = state.progression;
-  const asked = levelDef(level).tasks.flatMap((t) => (t.kind === 'ownUpgrade' ? [t.upgradeId] : []));
+  const asked = levelDef(level).tasks.flatMap((t) =>
+    t.kind === 'ownUpgrade' ? [t.upgradeId] : [],
+  );
   const rest = [...UPGRADE_LIST].sort((a, b) => a.cost - b.cost).map((u) => u.id);
   const wanted = [...asked, ...SHELF_UPGRADES, ...rest];
   return wanted.find((id) => !owns(state, id) && UPGRADES[id].level <= level) ?? null;

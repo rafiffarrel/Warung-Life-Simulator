@@ -6,6 +6,7 @@ import { CameraRig } from './CameraRig';
 import { Cat } from './Cat';
 import { Customers } from './Customers';
 import { DeliveryProps } from './DeliveryProps';
+import { Festive } from './Festive';
 import { ShelfGoods } from './ShelfGoods';
 import { GameLoop } from './GameLoop';
 import { Lighting } from './Lighting';
@@ -14,6 +15,7 @@ import { PerfProbe } from './PerfProbe';
 import { Player } from './Player';
 import { Village } from './Village';
 import { Celengan, WarungDressing } from './WarungDressing';
+import { FloodWater, Rain } from './WeatherFx';
 
 /**
  * The 3D view. Children run their per-frame work in this order: sim tick,
@@ -41,6 +43,9 @@ export function Scene(): JSX.Element {
       <ShelfGoods />
       <WarungDressing />
       <Celengan />
+      <Festive />
+      <Rain />
+      <FloodWater />
       {debug && <PerfProbe />}
     </Canvas>
   );

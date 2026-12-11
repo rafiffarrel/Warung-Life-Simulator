@@ -7,6 +7,7 @@ import { bareState } from '../../__tests__/support/fixtures';
 import { atTime } from '../../__tests__/support/run';
 import {
   entryAt,
+  gatheringEntry,
   initialNpcs,
   isWalking,
   placed,
@@ -124,5 +125,40 @@ describe('walking the day', () => {
     expect(reset.npcs.dede).toMatchObject({ affinity: 77, shopping: false });
     expect(reset.npcs.dede.pos).toEqual(spotOf('dede', reset.npcs.dede.at));
     expect(placed(NPCS.dede, base.clock).affinity).toBe(NPCS.dede.startAffinity);
+  });
+});
+
+describe('village gatherings (M6)', () => {
+  it('take residents to the lapangan for the 17 Agustus lomba', () => {
+    expect(gatheringEntry('dede', 17, hm('09:00'))).toEqual({
+      from: hm('07:00'),
+      at: 'lapangan',
+      activity: 'main',
+      busy: true,
+    });
+    expect(gatheringEntry('dede', 17, hm('12:00'))).toBeNull();
+    expect(gatheringEntry('dede', 18, hm('09:00'))).toBeNull();
+    expect(gatheringEntry('ustazHilman', 17, hm('09:00'))).toBeNull();
+  });
+
+  it('put the pengajian and kerja bakti in the weekly schedule', () => {
+    const kamis = firstDay('kamis');
+    const minggu = firstDay('minggu');
+    expect(entryAt(NPCS.buEuis, 'kamis', hm('20:00'), kamis)).toMatchObject({
+      at: 'masjid',
+      activity: 'mengaji',
+    });
+    expect(entryAt(NPCS.buEuis, 'kamis', hm('20:00')).activity).not.toBe('mengaji');
+    expect(entryAt(NPCS.pakRt, 'minggu', hm('07:00'), minggu)).toMatchObject({
+      at: 'lapangan',
+      activity: 'nyapu',
+    });
+  });
+
+  it('walk a gathered resident over as the clock runs', () => {
+    const start = onDay(17, 6, 59);
+    const later = updateNpcs(atTime(start, 7, 1), 0.1);
+    expect(later.npcs.dede.at).toBe('lapangan');
+    expect(later.npcs.dede.busy).toBe(true);
   });
 });

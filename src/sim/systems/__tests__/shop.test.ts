@@ -44,6 +44,11 @@ describe('counter', () => {
       activity: 'counter',
       needs: fresh.player.needs,
       restUntil: null,
+      away: null,
+      fishing: null,
+      pantry: {},
+      cosmetics: [],
+      outfit: null,
     });
     expect(enterCounter(state).state).toBe(state);
   });

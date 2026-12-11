@@ -52,7 +52,7 @@ export function changeReputation(state: GameState, delta: number): GameState {
 
 /**
  * The warung's profit for a day: sales (credit included) less what the goods
- * cost, delivery, spoilage, lost change, his own use and debts let go.
+ * cost, delivery, spoilage, lost change, his own use, debts let go and theft.
  * Personal spending is his, not the warung's, and is shown on its own.
  */
 export function profitOf(stats: Totals): Rupiah {
@@ -63,7 +63,8 @@ export function profitOf(stats: Totals): Rupiah {
     stats.spoiled -
     stats.changeLost -
     stats.ownUse -
-    stats.debtForgiven
+    stats.debtForgiven -
+    stats.stolen
   );
 }
 

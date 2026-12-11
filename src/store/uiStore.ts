@@ -1,5 +1,6 @@
 import { create } from 'zustand';
 import type { NpcId } from '../content/npcs';
+import type { SideJobId } from '../content/sideJobs';
 import type { TextKey } from '../i18n';
 import type { DayEndCause } from '../sim/events';
 import type { DayReport, Vec2 } from '../sim/state';
@@ -13,10 +14,12 @@ export type PhoneApp =
   | 'tagihan'
   | 'pesan'
   | 'misi'
-  | 'peta';
+  | 'peta'
+  | 'hadiah'
+  | 'aduLaris';
 /** Sheets opened from the world or the HUD rather than the phone. */
 export type SheetId = 'jar' | 'landlord' | 'level';
-export type Overlay = 'none' | 'phone' | 'prices' | 'talk' | 'food' | SheetId;
+export type Overlay = 'none' | 'phone' | 'prices' | 'talk' | 'food' | 'sideJob' | SheetId;
 
 /** What the map marks and draws a path to: a resident (who moves) or a fixed spot. */
 export type MapTarget =
@@ -57,12 +60,15 @@ export interface UiStore {
   readonly levelUp: number | null;
   /** Marked on the Peta app, chosen from a mission. */
   readonly tracking: MapTarget | null;
+  /** The side job whose mini-game sheet is open. */
+  readonly sideJob: SideJobId | null;
   readonly setFocus: (focus: string | null) => void;
   readonly toggleDebug: () => void;
   readonly openPhone: (app?: PhoneApp) => void;
   readonly openPrices: () => void;
   readonly openFood: () => void;
   readonly openSheet: (sheet: SheetId) => void;
+  readonly openSideJob: (jobId: SideJobId) => void;
   readonly openTalk: (npcId: NpcId, nodeId: string, line: TextKey) => void;
   readonly addTalkLine: (line: TalkLine) => void;
   readonly setGiving: (giving: boolean) => void;
@@ -92,12 +98,14 @@ export const useUiStore = create<UiStore>()((set) => ({
   report: null,
   levelUp: null,
   tracking: null,
+  sideJob: null,
   setFocus: (focus) => set((s) => (s.focus === focus ? s : { focus })),
   toggleDebug: () => set((s) => ({ debug: !s.debug })),
   openPhone: (app = 'home') => set({ overlay: 'phone', phoneApp: app, talk: null }),
   openPrices: () => set({ overlay: 'prices', talk: null }),
   openFood: () => set({ overlay: 'food', talk: null }),
   openSheet: (sheet) => set({ overlay: sheet, talk: null }),
+  openSideJob: (sideJob) => set({ overlay: 'sideJob', sideJob, talk: null }),
   openTalk: (npcId, nodeId, line) =>
     set({
       overlay: 'talk',
@@ -106,7 +114,7 @@ export const useUiStore = create<UiStore>()((set) => ({
   addTalkLine: (line) =>
     set((s) => (s.talk ? { talk: { ...s.talk, lines: [...s.talk.lines, line] } } : s)),
   setGiving: (giving) => set((s) => (s.talk ? { talk: { ...s.talk, giving } } : s)),
-  closeOverlay: () => set({ overlay: 'none', talk: null }),
+  closeOverlay: () => set({ overlay: 'none', talk: null, sideJob: null }),
   showReport: (report) => set({ report }),
   showLevelUp: (levelUp) => set({ levelUp }),
   track: (tracking) => set({ tracking }),

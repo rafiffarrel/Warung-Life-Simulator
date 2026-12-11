@@ -1,4 +1,6 @@
-import { ITEMS } from '../content/items';
+import { EVENT_IDS, type EventId } from '../content/events';
+import { FISH_IDS, type FishId } from '../content/fish';
+import { CATEGORIES, ITEMS, type Category } from '../content/items';
 import { MISSIONS } from '../content/missions';
 import { NPCS } from '../content/npcs';
 import { UPGRADES } from '../content/upgrades';
@@ -39,10 +41,27 @@ export function missionTitle(id: string): string {
   return id in MISSIONS ? t(`missions.title.${id as keyof typeof MISSIONS}`) : id;
 }
 
+/** A fish's name, or the raw id if it isn't one. */
+export function fishName(id: string): string {
+  return (FISH_IDS as readonly string[]).includes(id) ? t(`fishing.names.${id as FishId}`) : id;
+}
+
+/** A village event's name, or the raw id if it isn't one. */
+export function eventName(id: string): string {
+  return (EVENT_IDS as readonly string[]).includes(id) ? t(`events.names.${id as EventId}`) : id;
+}
+
+/** A goods category's name, or the raw id if it isn't one. */
+export function categoryName(id: string): string {
+  return (CATEGORIES as readonly string[]).includes(id) ? t(`categories.${id as Category}`) : id;
+}
+
 /**
  * Turns the sim's toast variables into display text: `amount` is Rupiah,
  * `npc` adds the resident's `name`, `itemId` the item's name as `item`,
- * `upgradeId` the upgrade's name as `upgrade` and `mission` its `title`.
+ * `upgradeId` the upgrade's name as `upgrade`, `mission` its `title`,
+ * `fishId` the fish as `fish`, `eventId` the event as `event` and
+ * `category` is replaced by the category's name.
  */
 export function formatToastVars(vars: TextVars | undefined): TextVars | undefined {
   if (!vars) return vars;
@@ -52,5 +71,14 @@ export function formatToastVars(vars: TextVars | undefined): TextVars | undefine
   if (typeof vars.itemId === 'string') out.item = itemName(vars.itemId);
   if (typeof vars.upgradeId === 'string') out.upgrade = upgradeName(vars.upgradeId);
   if (typeof vars.mission === 'string') out.title = missionTitle(vars.mission);
+  if (typeof vars.fishId === 'string') out.fish = fishName(vars.fishId);
+  if (typeof vars.eventId === 'string') out.event = eventName(vars.eventId);
+  if (typeof vars.category === 'string') out.category = categoryName(vars.category);
   return out;
+}
+
+/** The player's local calendar date as `YYYY-MM-DD`, for the daily check-in (D-14). */
+export function localDateString(date: Date): string {
+  const pad = (n: number): string => String(n).padStart(2, '0');
+  return `${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(date.getDate())}`;
 }

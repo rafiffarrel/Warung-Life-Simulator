@@ -1,9 +1,10 @@
 /**
  * Warung upgrades (brief §6.2). Each one costs money, needs a warung level,
  * shows up as a prop in the warung and changes the game only through its
- * effects, which `computeModifiers` adds up. Names live in i18n.
+ * effects, which `computeModifiers` adds up. Village events use the same
+ * effect kinds. Names live in i18n.
  */
-import type { Category } from './items';
+import type { Category, ItemId } from './items';
 
 export const UPGRADE_IDS = [
   'rak_1',
@@ -23,7 +24,7 @@ export const UPGRADE_IDS = [
 export type UpgradeId = (typeof UPGRADE_IDS)[number];
 
 /** Something the warung can do only with the right upgrade. */
-export type Feature = 'qris' | 'cold';
+export type Feature = 'qris' | 'cold' | 'cctv';
 
 export type EffectSpec =
   | {
@@ -38,7 +39,12 @@ export type EffectSpec =
     }
   | { readonly kind: 'shelfSlots' | 'queueSlots'; readonly value: number }
   | { readonly kind: 'categoryDemand'; readonly category: Category; readonly value: number }
-  | { readonly kind: 'enable'; readonly feature: Feature };
+  | { readonly kind: 'itemDemand'; readonly itemId: ItemId; readonly value: number }
+  /** Added chance that a customer picks up one more item (Lebaran spending). */
+  | { readonly kind: 'extraLine'; readonly value: number }
+  | { readonly kind: 'enable'; readonly feature: Feature }
+  /** Switches a feature off while it lasts (a power cut stops QRIS and the kulkas). */
+  | { readonly kind: 'disable'; readonly feature: Feature };
 
 export interface UpgradeDef {
   readonly id: UpgradeId;
@@ -87,7 +93,14 @@ const DEFS: Readonly<Record<UpgradeId, Spec>> = {
       { kind: 'categoryDemand', category: 'minuman', value: 1.2 },
     ],
   },
-  cctv: { cost: 1_000_000, level: 7, effects: [{ kind: 'honestyBonus', value: 0.25 }] },
+  cctv: {
+    cost: 1_000_000,
+    level: 7,
+    effects: [
+      { kind: 'honestyBonus', value: 0.25 },
+      { kind: 'enable', feature: 'cctv' },
+    ],
+  },
   wifi: {
     cost: 750_000,
     level: 8,

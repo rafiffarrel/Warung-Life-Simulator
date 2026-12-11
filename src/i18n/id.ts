@@ -2,6 +2,7 @@
  * Bahasa Indonesia dictionary. Every player-facing string lives here so that
  * other languages can be added as files that satisfy the same `Dict` shape.
  */
+import { aduLaris, eventToasts, events, fishing, hadiah, jobs } from './id/events';
 import { categories, items } from './id/items';
 import { misi, missions, peta } from './id/missions';
 import { dialogue, npcs } from './id/npcs';
@@ -73,6 +74,11 @@ export const id = {
   missions,
   misi,
   peta,
+  events,
+  fishing,
+  jobs,
+  hadiah,
+  aduLaris,
   action: {
     bed: 'Tidur',
     counter: 'Jaga Warung',
@@ -85,6 +91,8 @@ export const id = {
     landlord: 'Haji Rohman',
     talk: 'Ngobrol',
     pet: 'Elus Belang',
+    fishing: 'Mancing',
+    sellFish: 'Jual Ikan',
   },
   controls: {
     joystick: 'Joystick untuk berjalan',
@@ -110,7 +118,10 @@ export const id = {
       pesan: 'Pesan',
       misi: 'Misi',
       peta: 'Peta',
+      hadiah: 'Hadiah',
+      aduLaris: 'Adu Laris',
     },
+    badgeReward: 'Hadiah hari ini belum diambil',
     badgeUnread: '{n} belum dibaca',
     badgeBoxes: 'Ada kiriman di depan warung',
   },
@@ -126,6 +137,10 @@ export const id = {
     add: 'Tambah satu pak {item}',
     remove: 'Kurangi satu pak {item}',
     noResults: 'Barangnya nggak ketemu.',
+    season: {
+      agustusan: 'Musim 17-an: bendera bisa dipesan sampai tanggal 28 Agustus.',
+      lebaran: 'Musim Lebaran: sirup dan biskuit kaleng bisa dipesan sampai hari raya.',
+    },
     method: {
       ojek: 'Ojek',
       kurir: 'Kurir',
@@ -183,7 +198,9 @@ export const id = {
     tuition: 'UKT Raka',
     jarIn: 'Masuk celengan',
     investment: 'Renovasi',
-    rewards: 'Hadiah misi',
+    rewards: 'Hadiah & bonus',
+    sideIncome: 'Kerja sampingan & ikan',
+    stolen: 'Kemalingan',
     profit: 'Laba',
     restock: 'Belanja stok',
     served: 'Pembeli dilayani',
@@ -346,6 +363,7 @@ export const id = {
     position: 'Posisi',
   },
   toast: {
+    ...eventToasts,
     broke: 'Uangnya belum cukup, Pak.',
     sleepTooEarly: 'Belum ngantuk, Pak. Tidurnya nanti malam saja, ya.',
     dozedOff: 'Pak Darmo ketiduran di luar… Besok jangan begadang, ya.',

@@ -5,7 +5,7 @@ You play **Pak Darmo**, a widowed father who runs a tiny roadside warung. His so
 
 All in-game text is in Bahasa Indonesia. The game runs in the browser, works offline as an installable PWA, and generates every model, sound and icon in code.
 
-> **Status:** in development. Milestones **M0–M5** are done: the village, the shop loop, village life, and progression with Raka's story are playable. See [`docs/PLAN.md`](docs/PLAN.md) for the roadmap.
+> **Status:** in development. Milestones **M0–M6** are done: the village, the shop loop, village life, progression with Raka's story, and village events with side content are playable. See [`docs/PLAN.md`](docs/PLAN.md) for the roadmap.
 
 ## Screenshots
 
@@ -25,6 +25,8 @@ Screenshots are added once the village is playable. Planned captures:
 - **Growing the warung:** finish each level's tasks, then tap the level chip next to your money and choose _Naik Level_. Each level brings more customers, new goods and new renovations in the _Renovasi_ app. From level 3 the warung also sells pulsa and token listrik: type the customer's number on the keypad.
 - **Bills:** rent is due every week. Pay it at Haji Rohman's house or, once you have QRIS, in the _Tagihan_ app. Put spare money in the celengan on the table at home; it pays UKT first. If a UKT is still unpaid three days after its due day, the koperasi covers it as a loan with weekly interest.
 - **Story and missions:** Raka writes to the _Pesan_ app, and a short scene plays after each semester is paid. Residents offer side stories when you chat; the _Misi_ app lists them with the daily tasks, and _Peta_ draws the path to any goal.
+- **Village events:** Jumatan, pengajian, kerja bakti, the 17 Agustus lomba, Ramadan and Lebaran follow the calendar; join them at the masjid or lapangan for reputation and friends. Floods, power cuts, price rises, big group orders and thieves come at random. _Misi › Acara_ lists what's coming.
+- **Side content:** fish at the pond dock and grill or sell the catch, help residents with three side jobs (each a small mini-game), check in daily in the _Hadiah_ app, and race three rival warungs in the one-minute _Adu Laris_ sprint.
 
 ## Controls
 
@@ -34,6 +36,8 @@ Screenshots are added once the village is playable. Planned captures:
 | Interact (talk, pet Belang, sweep, Jaga Warung, sleep…) | Context button (bottom-right)                           | `E`                                              |
 | Eat or drink from the shelf                             | Bowl button under the money                             | —                                                |
 | Get up from a rest on the bale-bale                     | _Bangun_ button                                         | `Esc`                                            |
+| Reel in a fish                                          | Hold _Tahan_                                            | Hold `Space`                                     |
+| Stop fishing                                            | _Udahan_ button                                         | `Esc`                                            |
 | Phone                                                   | Phone button (top-right)                                | `P`                                              |
 | Level tasks, _Naik Level_                               | Level chip next to the money                            | Click the level chip                             |
 | Use the celengan, pay rent at Haji Rohman's             | Context button near the jar or his door                 | `E`                                              |

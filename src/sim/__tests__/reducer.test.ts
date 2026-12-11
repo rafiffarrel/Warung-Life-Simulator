@@ -1,9 +1,10 @@
 import { describe, expect, it } from 'vitest';
 import { PROGRESSION } from '../../config/game';
-import { COUNTER_SPOT, LANDLORD_SPOT } from '../../content/village';
+import { COUNTER_SPOT, FISHING_SPOT, LANDLORD_SPOT, LOCATIONS } from '../../content/village';
 import type { Action } from '../actions';
 import { applyAction } from '../reducer';
 import { createInitialState, type GameState } from '../state';
+import { tick, tickStepFor } from '../tick';
 import { writeDebt } from '../systems/debt';
 import { atCounter, residentsAway, serving, withStock } from './support/fixtures';
 import { atTime } from './support/run';
@@ -153,5 +154,42 @@ describe('applyAction in the village', () => {
     }
     const atDoor = { ...state, player: { ...state.player, pos: LANDLORD_SPOT } };
     expect(applyAction(atDoor, { type: 'kiosk/buy' }).state.progression.kioskOwned).toBe(true);
+  });
+});
+
+describe('applyAction for events and side content', () => {
+  it('routes fishing, side jobs, rewards and Adu Laris to their systems', () => {
+    const base = atTime(createInitialState(5), 19);
+    let state: GameState = {
+      ...base,
+      player: { ...base.player, pos: LOCATIONS.posRonda, pantry: { wader: 1 } },
+    };
+    const script: readonly [Action, (s: GameState) => unknown, unknown][] = [
+      [{ type: 'ramadan/sahur', on: true }, (s) => s.world.sahur, true],
+      [{ type: 'flood/lift' }, (s) => s.world.flood, null],
+      [{ type: 'event/join', place: 'masjid' }, (s) => s.world.joined.ids, []],
+      [{ type: 'player/eatFish', fishId: 'wader' }, (s) => s.player.pantry.wader, 1],
+      [{ type: 'fishing/sell' }, (s) => s.player.pantry.wader, 1],
+      [{ type: 'reward/claim', realDate: '2026-12-11' }, (s) => s.rewards.streak, 1],
+      [{ type: 'player/outfit', outfit: null }, (s) => s.player.outfit, null],
+      [{ type: 'aduLaris/finish', served: 10, avgStars: 4 }, (s) => s.aduLaris.last?.score, 40],
+      [{ type: 'sideJob/finish', jobId: 'les', score: 1 }, (s) => s.player.activity, 'away'],
+    ];
+    for (const [action, read, expected] of script) {
+      state = applyAction(state, action).state;
+      expect(read(state), action.type).toEqual(expected);
+    }
+  });
+
+  it('routes casting, reeling and stopping a line', () => {
+    const base = atTime(createInitialState(5), 8);
+    const dock: GameState = { ...base, player: { ...base.player, pos: FISHING_SPOT } };
+    const cast = applyAction(dock, { type: 'fishing/cast' }).state;
+    expect(cast.player.activity).toBe('fishing');
+    expect(applyAction(cast, { type: 'fishing/stop' }).state.player.activity).toBe('free');
+    const biteAt = cast.player.fishing?.biteAt ?? 0;
+    const bitten = tick({ ...cast, clock: { ...cast.clock, t: biteAt } }, tickStepFor(cast)).state;
+    const landed = applyAction(bitten, { type: 'fishing/resolve', success: true }).state;
+    expect(landed.stats.today.fish).toBe(1);
   });
 });

@@ -8,7 +8,8 @@ import type { NpcId } from './npcs';
 import type { UpgradeId } from './upgrades';
 
 /** Running totals a count goal can measure. */
-export type CountKind = 'serve' | 'fiveStars' | 'talks' | 'gifts' | 'sweeps';
+export type CountKind =
+  'serve' | 'fiveStars' | 'talks' | 'gifts' | 'sweeps' | 'fish' | 'jobs' | 'joined';
 
 export type TaskSpec =
   | { readonly kind: CountKind; readonly count: number }

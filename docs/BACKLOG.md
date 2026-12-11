@@ -15,3 +15,6 @@ Anything here is a candidate for a later version, not a promise.
 | LPG tube deposit                       | D-21 planned a deposit on empty tubes; LPG is sold as a plain item for now (D-105). Needs a swap flow at the counter and a tube stock.                                    |
 | Helper character                       | A part-time helper who serves the counter while Pak Darmo is out; would need its own story beats and wages.                                                               |
 | Broke-player safety net                | The koperasi stops UKT from blocking the game, but a player with no money and no stock could still be stuck; a small emergency loan or a free restock day would cover it. |
+| Gathering animations                   | Residents at a pengajian, kerja bakti or lomba stand at the spot with the right activity label; praying, sweeping or sack-race animations would make them livelier.       |
+| Harga turun and more random events     | Harga naik (D-113) has no opposite yet; a cheap-week event, a wedding order or a lost-wallet story would widen the pool.                                                  |
+| More fish and side jobs                | Six fish and three side jobs ship in M6; night fishing, ojek runs or helping at the warung nasi could follow with their own mini-games.                                   |

@@ -15,7 +15,10 @@ const LAMP_EMISSIVE = 1.4;
 /** The Lampu Terang renovation makes the warung bulb this much brighter. */
 const BRIGHT_LAMP = 1.8;
 
-/** Sky, fog, sun/moon, ambient light, lamps and the warung bulb, all following the clock and weather. */
+/**
+ * Sky, fog, sun/moon, ambient light, lamps and the warung bulb, all following
+ * the clock and weather (and going dark in a power cut).
+ */
 export function Lighting(): JSX.Element {
   const background = useRef<Color>(null);
   const fog = useRef<Fog>(null);
@@ -28,7 +31,12 @@ export function Lighting(): JSX.Element {
     const { clock, world, progression } = useGameStore.getState().sim;
     const rate = 1 - Math.exp(-LIGHTING.weatherRate * Math.min(delta, 0.1));
     look.current = blendLook(look.current, WEATHER_LOOK[world.weather.current], rate);
-    const light = lightingAt((secondsIntoDay(clock) / SECONDS_PER_MINUTE) % 1440, look.current);
+    const powered = !world.events.some((e) => e.id === 'matiListrik');
+    const light = lightingAt(
+      (secondsIntoDay(clock) / SECONDS_PER_MINUTE) % 1440,
+      look.current,
+      powered,
+    );
 
     background.current?.setHex(light.sky);
     if (fog.current) {

@@ -7,7 +7,9 @@ import {
   type ItemDef,
   type ItemId,
 } from '../../content/items';
+import { SEASONS, type SeasonId } from '../../content/events';
 import { t } from '../../i18n';
+import { seasonActive } from '../../sim/systems/calendar';
 import type { DeliveryMethod, GameState, OrderLine } from '../../sim/state';
 import { shelfCapacity, slotsUsed, unitsOf } from '../../sim/systems/inventory';
 import { isDigitalSellable, packPrice, quoteOrder, stockableItems } from '../../sim/systems/market';
@@ -174,6 +176,13 @@ export function Belanja(): JSX.Element {
             {t('belanja.shelfSpace', { used: slotsUsed(sim.shop.shelf), cap: shelfCapacity(sim) })}
           </span>
         </div>
+        {(Object.keys(SEASONS) as SeasonId[])
+          .filter((season) => seasonActive(season, sim.clock.day))
+          .map((season) => (
+            <p key={season} className="rounded-xl bg-sun/40 px-3 py-1.5 text-xs font-bold">
+              {t(`belanja.season.${season}`)}
+            </p>
+          ))}
         <input
           type="search"
           value={query}

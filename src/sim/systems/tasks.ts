@@ -25,6 +25,9 @@ const COUNT_FIELD: Readonly<Record<CountKind, DayCounter>> = {
   talks: 'talks',
   gifts: 'gifts',
   sweeps: 'sweeps',
+  fish: 'fish',
+  jobs: 'jobs',
+  joined: 'joined',
 };
 
 /** Different shelf goods with at least one unit in stock. */
@@ -61,7 +64,10 @@ export function taskProgress(
     case 'fiveStars':
     case 'talks':
     case 'gifts':
-    case 'sweeps': {
+    case 'sweeps':
+    case 'fish':
+    case 'jobs':
+    case 'joined': {
       const field = COUNT_FIELD[task.kind];
       return progress(now[field] - from.base[field], task.count);
     }

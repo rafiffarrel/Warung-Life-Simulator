@@ -25,6 +25,12 @@ export const TIME = {
   counterFactor: 0.5,
   /** ...and this many times faster while he rests on a bale-bale. */
   restFactor: 4,
+  /** ...while he is away at a side job or a village gathering. */
+  awayFactor: 6,
+  /** ...while he waits for a bite at the pond. */
+  fishingFactor: 3,
+  /** Hour he wakes during Ramadan when he gets up for sahur. */
+  sahurHour: 3,
 } as const;
 
 export const CALENDAR = {
@@ -75,7 +81,9 @@ export const PROGRESSION = {
 
 export const RENT = {
   /** Weekly rent to Haji Rohman by warung level (index 0 = level 1); it rises at 3, 5, 7 and 9. */
-  weeklyByLevel: [50_000, 50_000, 75_000, 75_000, 100_000, 100_000, 125_000, 125_000, 150_000, 150_000],
+  weeklyByLevel: [
+    50_000, 50_000, 75_000, 75_000, 100_000, 100_000, 125_000, 125_000, 150_000, 150_000,
+  ],
   /** Rent falls due every this many days, first on this day (day 7 is a Minggu). */
   everyDays: 7,
   firstDueDay: 7,
@@ -123,6 +131,153 @@ export const DIGITAL = {
   /** Digits in a phone number (starting 08) and in an electricity meter number. */
   phoneDigits: 12,
   meterDigits: 11,
+} as const;
+
+export const EVENTS = {
+  /** No random events before this day, so the first days stay calm. */
+  calmDays: 3,
+  /** Chance each game hour that one random event starts. */
+  hourlyChance: 0.05,
+} as const;
+
+export const FLOOD = {
+  /** Chance each hour of heavy rain that the road floods (banjir). */
+  chancePerHour: 0.3,
+  /** Game minutes from the warning until the water reaches the warung. */
+  warnMinutes: 60,
+  /** Energi it takes to lift the low goods onto the bench. */
+  liftEnergi: 6,
+  /** Share of each low-stored item lost when nothing was lifted (D-20). */
+  lossMin: 0.3,
+  lossMax: 0.6,
+  /** Metres from the counter within which the goods can be lifted. */
+  reach: 7,
+} as const;
+
+export const POWER_CUT = {
+  /** Game minutes the power stays off. */
+  minMinutes: 120,
+  maxMinutes: 300,
+} as const;
+
+export const PRICE_SPIKE = {
+  /** Supplier and fair price multiplier for one category, and how many days it lasts. */
+  multMin: 1.15,
+  multMax: 1.25,
+  daysMin: 3,
+  daysMax: 5,
+} as const;
+
+export const GROUP_ORDER = {
+  /** A rombongan asks for this many different goods, this many of each. */
+  lines: [3, 4],
+  qty: [3, 6],
+  /** They wait this much longer than one customer. */
+  patienceMult: 1.6,
+} as const;
+
+export const THIEF = {
+  /** Units taken of one or two goods. */
+  units: [2, 5],
+  /** Reputation for a thief caught on CCTV (the village feels safer). */
+  caughtRep: 1,
+} as const;
+
+export const FISHING = {
+  /** Game minutes from the cast until a fish bites. */
+  biteMin: 10,
+  biteMax: 35,
+  /** Energi each cast takes, and the least Energi he needs to go fishing. */
+  castEnergi: 1,
+  minEnergi: 10,
+  /** Hours the pond is open for fishing: [from, to). */
+  hours: [5, 21],
+} as const;
+
+export const SIDE_JOB = {
+  /** The wage paid is this share of the full wage plus the rest scaled by the mini-game score. */
+  baseShare: 0.5,
+  /** He needs this much Energi left over after the job's cost. */
+  energiMargin: 5,
+  /** Affinity with the resident who offers the job. */
+  affinity: 2,
+} as const;
+
+export const DAILY_REWARD = {
+  /** Days on the calendar; the track starts again after the last one. */
+  trackDays: 30,
+  /** Pay for an ordinary day, every 4th day and the last day. */
+  daily: 5_000,
+  bigEvery: 4,
+  big: 20_000,
+  final: 50_000,
+} as const;
+
+/** Tuning for the UI mini-games (they only report a result to the sim). */
+export const MINIGAMES = {
+  reel: {
+    /** Height of the green catch box, as a share of the bar, for the easiest fish. */
+    zoneSize: 0.32,
+    /** How much smaller the box gets for the hardest fish. */
+    zoneShrink: 0.14,
+    /** Upward push while held and the pull back down, in bar heights per second². */
+    lift: 2.6,
+    gravity: 1.8,
+    /** How fast the fish darts about: base and extra for the hardest fish (bar heights / s). */
+    fishSpeed: 0.22,
+    fishSpeedExtra: 0.55,
+    /** The catch meter: where it starts and how fast it fills or drains per second. */
+    progressStart: 0.3,
+    gain: 0.32,
+    drain: 0.22,
+  },
+  rhythm: {
+    beats: 8,
+    /** Seconds to the first seedling and between seedlings. */
+    lead: 1.6,
+    interval: 0.95,
+    /** Seconds either side of the beat for a perfect and for a good tap. */
+    perfect: 0.11,
+    good: 0.24,
+    goodScore: 0.6,
+  },
+  timing: {
+    tubes: 5,
+    /** Sweeps of the needle per second for the first tube, and how much faster each next one is. */
+    speed: 0.7,
+    speedUp: 0.15,
+    /** Width of the green zone, and the margin either side of it that still counts half. */
+    zone: 0.2,
+    near: 0.08,
+  },
+  quiz: {
+    questions: 5,
+    /** Seconds to answer each question. */
+    seconds: 10,
+    choices: 4,
+  },
+  sprint: {
+    /** Seconds between one customer leaving and the next stepping up. */
+    gap: 0.4,
+    /** A customer's stars drop by one every this many seconds, and by one per wrong item. */
+    starEvery: 2.5,
+    /** Items on the counter to choose from, and most items in one order. */
+    goods: 6,
+    maxLines: 3,
+  },
+} as const;
+
+export const ADU_LARIS = {
+  /** Length of the sprint in real seconds. */
+  seconds: 60,
+  /** Most customers one person can serve in a minute; higher reports are clamped. */
+  maxServed: 30,
+  /** Prize by rank, 1st to 4th. */
+  prizes: [50_000, 25_000, 15_000, 5_000],
+  /** Rival scores: base plus this much per warung level, give or take `spread`. */
+  rivalBase: 40,
+  rivalPerLevel: 4,
+  rivalSpread: 0.3,
 } as const;
 
 export const DAILIES = {
@@ -451,6 +606,20 @@ export const RENDER = {
   shadowMapSize: 1024,
   /** Half-size of the sun's shadow frustum around the player, in metres. */
   shadowRange: 28,
+} as const;
+
+/** Rain streaks around the player and the flood water sheet. */
+export const WEATHER_FX = {
+  /** Streaks drawn for each kind of rain. */
+  rain: { cerah: 0, berawan: 0, hujan: 320, hujanDeras: 760 },
+  /** Streaks fall in a column this wide and tall around the player, this fast (m/s). */
+  rainRadius: 16,
+  rainTop: 12,
+  rainSpeed: 17,
+  /** Highest the flood water climbs before the deadline: just under the floors. */
+  floodTop: 0.1,
+  /** How quickly the water level follows its target (per second). */
+  floodRate: 1.5,
 } as const;
 
 export const INPUT = {

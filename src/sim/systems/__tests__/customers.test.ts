@@ -84,7 +84,10 @@ describe('arrivals', () => {
     expect(arrivalRate(morning)).toBeCloseTo(base * rep, 10);
     const rainy = {
       ...morning,
-      world: { weather: { ...morning.world.weather, current: 'hujanDeras' as const } },
+      world: {
+        ...morning.world,
+        weather: { ...morning.world.weather, current: 'hujanDeras' as const },
+      },
     };
     expect(arrivalRate(rainy)).toBeCloseTo(base * rep * CUSTOMERS.weatherMult.hujanDeras, 10);
     expect(arrivalRate({ ...morning, reputation: 100 })).toBeGreaterThan(arrivalRate(morning));

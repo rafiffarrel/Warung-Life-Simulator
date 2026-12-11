@@ -97,6 +97,11 @@ function CustomerCard({
             {npcName(customer.npcId)}
           </span>
         )}
+        {customer.group && (
+          <span className="rounded-full bg-sun px-2.5 py-0.5 text-sm font-extrabold text-ink">
+            {t('events.names.rombongan')}
+          </span>
+        )}
         <span className="text-sm font-bold text-ink-soft">{t('counter.wants')}:</span>
         {hidden && (
           <>

@@ -9,9 +9,9 @@ import { addToday, recordItemSale } from '../stats';
 import { initialCat } from '../cat';
 import { writeDebt } from '../debt';
 import { walletTotal } from '../../money';
-import { dayStartTime } from '../../time';
+import { SECONDS_PER_DAY, SECONDS_PER_HOUR, dayStartTime } from '../../time';
 import { atTime } from '../../__tests__/support/run';
-import { endDay, requestSleep, shouldDozeOff } from '../dayEnd';
+import { endDay, requestSleep, setSahur, shouldDozeOff, wakeTime } from '../dayEnd';
 
 const fresh = createInitialState(123);
 
@@ -195,5 +195,57 @@ describe('how Pak Darmo wakes', () => {
     expect(state.debts).toEqual([]);
     expect(state.stats.today.debtCollected).toBe(3_000);
     expect(events.at(-1)).toMatchObject({ key: 'toast.debt.repaid', vars: { amount: 3_000 } });
+  });
+});
+
+describe('day end during events (M6)', () => {
+  /** Day 169 is the first day of the game Ramadan (Februari). */
+  const RAMADAN_EVE = 168;
+  const evening = (day: number): GameState =>
+    atTime({ ...fresh, clock: { ...fresh.clock, day } }, 22);
+
+  it('wakes him at 03:00 for sahur in Ramadan, only when he chose to', () => {
+    const chosen = setSahur(evening(RAMADAN_EVE), true).state;
+    expect(chosen.world.sahur).toBe(true);
+    const woken = endDay(chosen, 'sleep').state;
+    expect(woken.clock).toEqual({
+      day: RAMADAN_EVE + 1,
+      t: RAMADAN_EVE * SECONDS_PER_DAY + 3 * SECONDS_PER_HOUR,
+    });
+    expect(wakeTime(chosen, RAMADAN_EVE + 1)).toBe(woken.clock.t);
+    expect(endDay(evening(RAMADAN_EVE), 'sleep').state.clock.t).toBe(dayStartTime(RAMADAN_EVE + 1));
+    expect(wakeTime(chosen, 10)).toBe(dayStartTime(10));
+    expect(setSahur(chosen, false).state.world.sahur).toBe(false);
+  });
+
+  it('lets the water pass overnight, ends the power cut and lets harga naik run out', () => {
+    const start = withStock(evening(5), { beras_liter: 10 });
+    const night: GameState = {
+      ...start,
+      player: {
+        ...start.player,
+        activity: 'away',
+        away: { reason: { kind: 'event', id: 'pengajian' }, until: start.clock.t + 99 },
+      },
+      world: {
+        ...start.world,
+        flood: { deadline: start.clock.t + 3_600, lifted: true },
+        events: [{ id: 'matiListrik', until: start.clock.t + 7_200 }],
+      },
+      market: { ...start.market, spikes: [{ category: 'sembako', mult: 1.2, untilDay: 6 }] },
+    };
+    const { state, events } = endDay(night, 'sleep');
+    expect(state.world.flood).toBeNull();
+    expect(state.world.events).toEqual([]);
+    expect(state.market.spikes).toEqual([]);
+    expect(state.player.activity).toBe('free');
+    expect(state.player.away).toBeNull();
+    expect(events).toContainEqual({ type: 'toast', key: 'toast.flood.safe', tone: 'good' });
+  });
+
+  it('keeps a harga naik that still has days to run', () => {
+    const spikes = [{ category: 'sembako' as const, mult: 1.2, untilDay: 9 }];
+    const start = { ...evening(5), market: { ...fresh.market, spikes } };
+    expect(endDay(start, 'sleep').state.market.spikes).toEqual(spikes);
   });
 });

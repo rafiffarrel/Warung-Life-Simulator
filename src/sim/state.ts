@@ -1,8 +1,12 @@
 import { ECONOMY, NEEDS, PROGRESSION, REPUTATION, WEATHER } from '../config/game';
+import type { CalendarEventId, RandomEventId } from '../content/events';
+import type { FishId } from '../content/fish';
 import { CATEGORIES, ITEM_LIST, ITEMS, type Category, type ItemId } from '../content/items';
 import type { NeedId } from '../content/food';
 import type { MissionId, Perk } from '../content/missions';
 import type { ActivityId, NpcId, ScheduleSpot } from '../content/npcs';
+import type { CosmeticId } from '../content/rewards';
+import type { SideJobId } from '../content/sideJobs';
 import type { BeatId, MessageId, Sender, Tone, Variant } from '../content/story';
 import type { UpgradeId } from '../content/upgrades';
 import { HOME_FACING, HOME_SPAWN } from '../content/village';
@@ -41,7 +45,25 @@ export interface WeatherState {
   readonly plan: readonly Weather[];
 }
 
-export type PlayerActivity = 'free' | 'counter' | 'resting';
+export type PlayerActivity = 'free' | 'counter' | 'resting' | 'away' | 'fishing';
+
+/** Why Pak Darmo is away from the warung: a village gathering or a side job. */
+export type AwayReason =
+  | { readonly kind: 'event'; readonly id: CalendarEventId }
+  | { readonly kind: 'job'; readonly id: SideJobId };
+
+export interface AwayState {
+  readonly reason: AwayReason;
+  readonly until: GameSec;
+}
+
+/** A line in the pond: the fish that will bite and when. */
+export interface FishingState {
+  readonly fish: FishId;
+  readonly biteAt: GameSec;
+  /** A fish is on the hook: the reel mini-game is up. */
+  readonly bitten: boolean;
+}
 
 /** 0..100 each; 100 is rested, fed and not thirsty. */
 export type Needs = Readonly<Record<NeedId, number>>;
@@ -56,6 +78,13 @@ export interface PlayerState {
   readonly needs: Needs;
   /** When the current rest on a bale-bale ends. */
   readonly restUntil: GameSec | null;
+  readonly away: AwayState | null;
+  readonly fishing: FishingState | null;
+  /** Fish caught and not yet eaten or sold. */
+  readonly pantry: Readonly<Partial<Record<FishId, number>>>;
+  readonly cosmetics: readonly CosmeticId[];
+  /** The cosmetic he is wearing, if any. */
+  readonly outfit: CosmeticId | null;
 }
 
 export interface WalletState {
@@ -93,11 +122,20 @@ export interface ShopState {
   readonly unlocked: readonly ItemId[];
 }
 
+/** Harga naik: a category costs more at the agent, and customers expect to pay more, for a few days. */
+export interface PriceSpike {
+  readonly category: Category;
+  readonly mult: number;
+  /** First day the prices are back to normal. */
+  readonly untilDay: DayIndex;
+}
+
 export interface MarketState {
   /** Week index the multipliers belong to. */
   readonly week: number;
   /** Supplier price multiplier per category (random walk, weekly). */
   readonly categoryMult: Readonly<Record<Category, number>>;
+  readonly spikes: readonly PriceSpike[];
 }
 
 /** Units of an item (packs in supplier orders). */
@@ -178,6 +216,8 @@ export interface Customer {
   readonly wantsCredit: boolean;
   /** Pays by QRIS instead of cash (needs the QRIS stand). */
   readonly qris: boolean;
+  /** A rombongan buying for a group: a big order. */
+  readonly group: boolean;
   /** A pulsa, data or token order, with the number they read out. */
   readonly digital: DigitalWant | null;
   /** Real seconds of waiting left. */
@@ -248,8 +288,12 @@ export interface DayStats {
   readonly jarIn: Rupiah;
   /** Spent on upgrades and the kiosk (an investment, not a cost of the day). */
   readonly investment: Rupiah;
-  /** Money received as mission rewards. */
+  /** Money received as mission rewards, daily check-in gifts and Adu Laris prizes. */
   readonly rewards: Rupiah;
+  /** Wages from side jobs and fish sold to the warung nasi. */
+  readonly sideIncome: Rupiah;
+  /** Supplier cost of goods a thief took. */
+  readonly stolen: Rupiah;
   readonly served: number;
   readonly starsTotal: number;
   /** Sales rated five stars. */
@@ -258,6 +302,12 @@ export interface DayStats {
   readonly talks: number;
   readonly gifts: number;
   readonly sweeps: number;
+  /** Fish caught. */
+  readonly fish: number;
+  /** Side jobs done. */
+  readonly jobs: number;
+  /** Village gatherings joined. */
+  readonly joined: number;
   readonly rejectedPrice: number;
   readonly rejectedStockout: number;
   readonly rejectedPatience: number;
@@ -436,6 +486,59 @@ export interface MissionsState {
   };
 }
 
+/** A random event that lasts a while (a power cut). */
+export interface ActiveEvent {
+  readonly id: RandomEventId;
+  readonly until: GameSec;
+}
+
+/** Banjir: the water is coming; the low goods are lost unless lifted in time. */
+export interface FloodState {
+  readonly deadline: GameSec;
+  readonly lifted: boolean;
+}
+
+export interface WorldState {
+  readonly weather: WeatherState;
+  readonly events: readonly ActiveEvent[];
+  /** First day each random event may happen again. */
+  readonly cooldowns: Readonly<Partial<Record<RandomEventId, DayIndex>>>;
+  readonly flood: FloodState | null;
+  /** Gatherings joined today. */
+  readonly joined: { readonly day: DayIndex; readonly ids: readonly CalendarEventId[] };
+  /** Side jobs done today. */
+  readonly jobsDone: { readonly day: DayIndex; readonly ids: readonly SideJobId[] };
+  /** Gets up at 03:00 for sahur during Ramadan. */
+  readonly sahur: boolean;
+}
+
+/** The daily check-in calendar, keyed on the real date (D-14). */
+export interface RewardsState {
+  /** Real date of the last check-in, `YYYY-MM-DD`. */
+  readonly lastClaim: string | null;
+  /** Days in a row, counted on the 30-day calendar. */
+  readonly streak: number;
+}
+
+/** One finished Adu Laris sprint. */
+export interface SprintResult {
+  readonly day: DayIndex;
+  readonly score: number;
+  /** 1 = beat all three rivals. */
+  readonly rank: number;
+  readonly prize: Rupiah;
+}
+
+export interface AduLarisState {
+  /** Today's or the last sprint (once a game day). */
+  readonly last: SprintResult | null;
+  /** Week the best score belongs to. */
+  readonly week: number;
+  readonly weekBest: number;
+  /** Weeks Pak Darmo won the title. */
+  readonly titles: readonly number[];
+}
+
 export interface GameState {
   readonly v: 1;
   readonly seed: number;
@@ -459,14 +562,14 @@ export interface GameState {
   readonly debtHistory: readonly SettledDebt[];
   /** 0..100; not money, so fractions are fine. */
   readonly reputation: number;
-  readonly world: {
-    readonly weather: WeatherState;
-  };
+  readonly world: WorldState;
   readonly stats: StatsState;
   readonly progression: ProgressionState;
   readonly bills: BillsState;
   readonly story: StoryState;
   readonly missions: MissionsState;
+  readonly rewards: RewardsState;
+  readonly aduLaris: AduLarisState;
   /** Eight semesters paid and the kiosk owned (D-24); play goes on afterwards. */
   readonly won: boolean;
 }
@@ -489,12 +592,17 @@ export function emptyDayStats(repStart: number): DayStats {
     jarIn: 0,
     investment: 0,
     rewards: 0,
+    sideIncome: 0,
+    stolen: 0,
     served: 0,
     starsTotal: 0,
     fiveStars: 0,
     talks: 0,
     gifts: 0,
     sweeps: 0,
+    fish: 0,
+    jobs: 0,
+    joined: 0,
     rejectedPrice: 0,
     rejectedStockout: 0,
     rejectedPatience: 0,
@@ -537,6 +645,11 @@ export function createInitialState(seed: number): GameState {
       activity: 'free',
       needs: NEEDS.start,
       restUntil: null,
+      away: null,
+      fishing: null,
+      pantry: {},
+      cosmetics: [],
+      outfit: null,
     },
     wallet: {
       savings: ECONOMY.startSavings,
@@ -558,6 +671,7 @@ export function createInitialState(seed: number): GameState {
     market: {
       week: 0,
       categoryMult: Object.fromEntries(CATEGORIES.map((c) => [c, 1])) as Record<Category, number>,
+      spikes: [],
     },
     orders: [],
     courier: null,
@@ -569,7 +683,15 @@ export function createInitialState(seed: number): GameState {
     debts: [],
     debtHistory: [],
     reputation: REPUTATION.start,
-    world: { weather: { current: WEATHER.firstDay, plan: firstDayPlan } },
+    world: {
+      weather: { current: WEATHER.firstDay, plan: firstDayPlan },
+      events: [],
+      cooldowns: {},
+      flood: null,
+      joined: { day: 1, ids: [] },
+      jobsDone: { day: 1, ids: [] },
+      sahur: false,
+    },
     stats: {
       today: emptyDayStats(REPUTATION.start),
       lifetime: emptyTotals(),
@@ -594,7 +716,13 @@ export function createInitialState(seed: number): GameState {
       messages: [{ id: 'intro', from: 'raka', day: 1, tone: 'warm', read: false }],
       endingSeen: false,
     },
-    missions: { active: {}, done: [], daily: { day: 1, ids: pickDailies(seed >>> 0, 1), done: [] } },
+    missions: {
+      active: {},
+      done: [],
+      daily: { day: 1, ids: pickDailies(seed >>> 0, 1), done: [] },
+    },
+    rewards: { lastClaim: null, streak: 0 },
+    aduLaris: { last: null, week: 0, weekBest: 0, titles: [] },
     won: false,
   };
 }

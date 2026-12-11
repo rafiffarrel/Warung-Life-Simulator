@@ -1,3 +1,4 @@
+import type { FishId } from '../content/fish';
 import type { NpcId } from '../content/npcs';
 import type { UpgradeId } from '../content/upgrades';
 import type { TextKey, TextVars } from '../i18n';
@@ -46,6 +47,8 @@ export type SimEvent =
   /** The warung moved up a level: time to celebrate. */
   | { readonly type: 'level/up'; readonly level: number }
   | { readonly type: 'upgrade/bought'; readonly upgradeId: UpgradeId }
+  /** A fish took the bait: time for the reel mini-game. */
+  | { readonly type: 'fishing/bite'; readonly fish: FishId }
   /** Every semester paid and the kiosk owned. */
   | { readonly type: 'game/won' };
 

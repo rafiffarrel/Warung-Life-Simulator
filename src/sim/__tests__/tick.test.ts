@@ -52,6 +52,7 @@ describe('tick', () => {
     const rainyAfternoon = {
       ...base,
       world: {
+        ...base.world,
         weather: { current: 'cerah' as const, plan: ['cerah', 'hujan', 'hujan', 'hujan'] as const },
       },
     };

@@ -1,10 +1,15 @@
 import { SOCIAL } from '../config/game';
 import { NPC_IDS, isNpcId, type NpcId } from '../content/npcs';
-import { INTERACTABLES, type InteractableDef, type InteractableKind } from '../content/village';
+import { SIDE_JOBS } from '../content/sideJobs';
+import { INTERACTABLES, type InteractableDef } from '../content/village';
 import type { TextKey } from '../i18n';
 import type { Action } from '../sim/actions';
 import type { GameState, Vec2 } from '../sim/state';
+import { pantryValue, pondOpen } from '../sim/systems/fishing';
 import { mealOpen } from '../sim/systems/needs';
+import { jobDoneToday, jobWindowOpen } from '../sim/systems/sideJobs';
+import { joinableAt } from '../sim/systems/worldEvents';
+import { minuteOfDay } from '../sim/time';
 
 /** Whether an interactable is offered right now (boxes only when there are some to unpack). */
 export function isAvailable(def: InteractableDef, state: GameState): boolean {
@@ -16,6 +21,18 @@ export function isAvailable(def: InteractableDef, state: GameState): boolean {
       return state.player.activity === 'free';
     case 'meal':
       return mealOpen(state);
+    case 'fishing':
+      return state.player.activity === 'free' && pondOpen(state);
+    case 'sellFish':
+      return pantryValue(state) > 0 && mealOpen(state);
+    case 'gathering':
+      return state.player.activity === 'free' && joinableAt(state, def.place) !== null;
+    case 'sideJob':
+      return (
+        state.player.activity === 'free' &&
+        jobWindowOpen(SIDE_JOBS[def.jobId], minuteOfDay(state.clock)) &&
+        !jobDoneToday(state, def.jobId)
+      );
     case 'bed':
     case 'exchange':
     case 'broom':
@@ -32,7 +49,7 @@ export function sheetFor(def: InteractableDef): PlaceSheet | null {
   return def.kind === 'jar' || def.kind === 'landlord' ? def.kind : null;
 }
 
-/** The sim action an interaction triggers, or null when it opens a sheet. */
+/** The sim action an interaction triggers, or null when it opens a sheet or a mini-game. */
 export function actionFor(def: InteractableDef): Action | null {
   switch (def.kind) {
     case 'bed':
@@ -49,24 +66,25 @@ export function actionFor(def: InteractableDef): Action | null {
       return { type: 'player/rest' };
     case 'broom':
       return { type: 'shop/sweep' };
+    case 'fishing':
+      return { type: 'fishing/cast' };
+    case 'sellFish':
+      return { type: 'fishing/sell' };
+    case 'gathering':
+      return { type: 'event/join', place: def.place };
     case 'jar':
     case 'landlord':
+    case 'sideJob':
       return null;
   }
 }
 
 /** Label shown on the context button. */
-export const INTERACTION_LABEL: Readonly<Record<InteractableKind, TextKey>> = {
-  bed: 'action.bed',
-  counter: 'action.counter',
-  boxes: 'action.boxes',
-  exchange: 'action.exchange',
-  meal: 'action.meal',
-  rest: 'action.rest',
-  broom: 'action.broom',
-  jar: 'action.jar',
-  landlord: 'action.landlord',
-};
+export function placeLabel(def: InteractableDef): TextKey {
+  if (def.kind === 'gathering') return `events.action.${def.place}`;
+  if (def.kind === 'sideJob') return `jobs.names.${def.jobId}`;
+  return `action.${def.kind}`;
+}
 
 export function interactableById(id: string): InteractableDef | null {
   return INTERACTABLES.find((i) => i.id === id) ?? null;
@@ -123,7 +141,7 @@ export function targetAction(target: Target): Action | null {
 export function targetLabel(target: Target): TextKey {
   switch (target.type) {
     case 'place':
-      return INTERACTION_LABEL[target.def.kind];
+      return placeLabel(target.def);
     case 'npc':
       return 'action.talk';
     case 'cat':
