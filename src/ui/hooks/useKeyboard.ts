@@ -1,4 +1,5 @@
 import { useEffect } from 'react';
+import { useGameStore } from '../../store/gameStore';
 import { debugAllowed, useUiStore } from '../../store/uiStore';
 import { MOVE_KEYS, inputState } from '../../world/input';
 import { interact } from '../interact';
@@ -8,7 +9,36 @@ const isTyping = (target: EventTarget | null): boolean =>
   target instanceof HTMLTextAreaElement ||
   target instanceof HTMLSelectElement;
 
-/** WASD/arrow keys walk, E uses the focused object, backtick toggles the developer overlay. */
+/**
+ * P opens or closes the phone; Escape closes whatever is on top, then leaves the counter;
+ * Enter hands over the kresek.
+ */
+function menuKey(code: string): boolean {
+  const ui = useUiStore.getState();
+  const { sim, dispatch } = useGameStore.getState();
+  if (code === 'KeyP' && ui.report === null) {
+    if (ui.overlay === 'phone') ui.closeOverlay();
+    else ui.openPhone();
+    return true;
+  }
+  if (code === 'Escape') {
+    if (ui.report !== null) ui.showReport(null);
+    else if (ui.overlay !== 'none') ui.closeOverlay();
+    else if (sim.player.activity === 'counter') dispatch({ type: 'counter/leave' });
+    return true;
+  }
+  const serving = sim.player.activity === 'counter' && sim.checkout !== null;
+  if (code === 'Enter' && serving && ui.overlay === 'none' && ui.report === null) {
+    dispatch({ type: 'checkout/confirm' });
+    return true;
+  }
+  return false;
+}
+
+/**
+ * WASD/arrow keys walk, E uses the focused object, P/Escape/Enter drive the menus and
+ * the counter, backtick toggles the developer overlay.
+ */
 export function useKeyboard(): void {
   useEffect(() => {
     const allowDebug = debugAllowed();
@@ -20,7 +50,9 @@ export function useKeyboard(): void {
         return;
       }
       if (event.repeat) return;
-      if (event.code === 'KeyE') interact();
+      const pressesButton = event.code === 'Enter' && event.target instanceof HTMLButtonElement;
+      if (!pressesButton && menuKey(event.code)) event.preventDefault();
+      else if (event.code === 'KeyE') interact();
       else if (event.code === 'Backquote' && allowDebug) useUiStore.getState().toggleDebug();
     };
     const onUp = (event: KeyboardEvent): void => {

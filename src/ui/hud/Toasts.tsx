@@ -3,12 +3,16 @@ import { UI } from '../../config/game';
 import { t } from '../../i18n';
 import type { SimEvent } from '../../sim/events';
 import { simEvents } from '../../store/gameStore';
+import { formatToastVars } from '../format';
 
 type ToastEvent = Extract<SimEvent, { type: 'toast' }>;
 
 interface ShownToast {
   readonly id: number;
-  readonly event: ToastEvent;
+  readonly text: string;
+  readonly tone: ToastEvent['tone'];
+  /** How many times this same message arrived while it was showing. */
+  readonly count: number;
 }
 
 const TONE_CLASS: Record<ToastEvent['tone'], string> = {
@@ -17,7 +21,10 @@ const TONE_CLASS: Record<ToastEvent['tone'], string> = {
   warn: 'bg-terracotta-light text-ink',
 };
 
-/** Short messages from the sim, stacked top-centre, each fading after a few seconds. */
+/**
+ * Short messages from the sim, stacked top-centre, each fading after a few seconds.
+ * A message that is already showing is moved to the bottom with a count instead of stacking.
+ */
 export function Toasts(): JSX.Element {
   const [toasts, setToasts] = useState<readonly ShownToast[]>([]);
 
@@ -27,7 +34,13 @@ export function Toasts(): JSX.Element {
     const off = simEvents.on('toast', (event) => {
       nextId += 1;
       const id = nextId;
-      setToasts((list) => [...list, { id, event }].slice(-UI.maxToasts));
+      const text = t(event.key, formatToastVars(event.vars));
+      setToasts((list) => {
+        const same = list.find((toast) => toast.text === text);
+        const rest = list.filter((toast) => toast !== same);
+        const shown = { id, text, tone: event.tone, count: (same?.count ?? 0) + 1 };
+        return [...rest, shown].slice(-UI.maxToasts);
+      });
       const timer = setTimeout(() => {
         timers.delete(timer);
         setToasts((list) => list.filter((toast) => toast.id !== id));
@@ -46,12 +59,13 @@ export function Toasts(): JSX.Element {
       role="status"
       aria-live="polite"
     >
-      {toasts.map(({ id, event }) => (
+      {toasts.map(({ id, text, tone, count }) => (
         <p
           key={id}
-          className={`max-w-sm rounded-2xl px-4 py-2 text-center text-sm font-semibold shadow-lg ${TONE_CLASS[event.tone]}`}
+          className={`max-w-sm rounded-2xl px-4 py-2 text-center text-sm font-semibold shadow-lg ${TONE_CLASS[tone]}`}
         >
-          {t(event.key)}
+          {text}
+          {count > 1 && <span className="ml-1.5 font-extrabold">×{count}</span>}
         </p>
       ))}
     </div>

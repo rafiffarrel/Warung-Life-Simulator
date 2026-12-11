@@ -52,3 +52,35 @@ export function withRng<T>(seedState: number, fn: (rng: Rng) => T): { value: T; 
   const value = fn(rng);
   return { value, rng: rng.state };
 }
+
+/** Mixes a seed with extra numbers into a fresh rng state, for streams that must not disturb the main one. */
+export function deriveSeed(seed: number, ...parts: readonly number[]): number {
+  let h = (seed ^ 0x9e3779b9) >>> 0;
+  for (const part of parts) {
+    h = Math.imul(h ^ (part >>> 0), 0x85ebca6b) >>> 0;
+    h = (h ^ (h >>> 13)) >>> 0;
+    h = Math.imul(h, 0xc2b2ae35) >>> 0;
+    h = (h ^ (h >>> 16)) >>> 0;
+  }
+  return h;
+}
+
+/** Standard normal sample (Box–Muller). */
+export function gaussian(rng: Rng): number {
+  const u = 1 - rng.next();
+  const v = rng.next();
+  return Math.sqrt(-2 * Math.log(u)) * Math.cos(2 * Math.PI * v);
+}
+
+/** Poisson sample with mean `lambda` (Knuth); fine for the small means used per tick. */
+export function poisson(rng: Rng, lambda: number): number {
+  if (lambda <= 0) return 0;
+  const limit = Math.exp(-lambda);
+  let k = 0;
+  let p = rng.next();
+  while (p > limit) {
+    k += 1;
+    p *= rng.next();
+  }
+  return k;
+}

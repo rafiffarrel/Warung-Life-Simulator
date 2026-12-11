@@ -4,10 +4,9 @@ import type { Action } from '../sim/actions';
 import { createEventBus, type SimEvent, type SimResult } from '../sim/events';
 import { applyAction } from '../sim/reducer';
 import { createInitialState, type GameState } from '../sim/state';
-import { tick } from '../sim/tick';
-import { GAME_SEC_PER_TICK } from '../sim/time';
+import { tick, tickStepFor } from '../sim/tick';
 
-export type PauseReason = 'hidden';
+export type PauseReason = 'hidden' | 'menu';
 
 export interface GameStore {
   readonly sim: GameState;
@@ -38,8 +37,12 @@ export const useGameStore = create<GameStore>()(
       sim: createInitialState(randomSeed()),
       pauseReasons: [],
       dispatch: (action) => commit(applyAction(get().sim, action)),
-      step: () => commit(tick(get().sim, GAME_SEC_PER_TICK)),
+      step: () => {
+        const sim = get().sim;
+        commit(tick(sim, tickStepFor(sim)));
+      },
       setPaused: (reason, paused) => {
+        if (get().pauseReasons.includes(reason) === paused) return;
         const others = get().pauseReasons.filter((r) => r !== reason);
         set({ pauseReasons: paused ? [...others, reason] : others });
       },

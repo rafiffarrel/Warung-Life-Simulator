@@ -21,6 +21,8 @@ export const TIME = {
   sleepFromHour: 19,
   /** Hours after the day's midnight when he dozes off if still awake (25 = 01:00). */
   dozeOffHour: 25,
+  /** The clock runs at this fraction of normal speed while Pak Darmo serves at the counter. */
+  counterFactor: 0.5,
 } as const;
 
 export const CALENDAR = {
@@ -60,6 +62,151 @@ export const WEATHER: WeatherConfig = {
   },
   firstDay: 'cerah',
 };
+
+export const PROGRESSION = {
+  /** Warung level at the start of the game; items unlock by level. */
+  startLevel: 1,
+} as const;
+
+export const ECONOMY = {
+  /** Uang simpanan at the start, in Rupiah. */
+  startSavings: 750_000,
+  /** Small notes and coins in the cash drawer at the start (count per denomination). */
+  startDrawer: { 500: 20, 1000: 20, 2000: 15, 5000: 8, 10000: 5, 20000: 0, 50000: 0, 100000: 0 },
+  /** Packs already on the shelf on day 1. */
+  starterPacks: {
+    mi_instan_goreng: 2,
+    mi_instan_kuah: 1,
+    kopi_sachet: 2,
+    gula_pasir: 1,
+    sabun_mandi: 1,
+    permen: 1,
+  },
+  /** Sell prices move in steps of this many Rupiah. */
+  priceStep: 500,
+  /** Highest sell price as a multiple of the fair price. */
+  maxPriceRatio: 3,
+  /** Supplier pack prices are rounded to this many Rupiah. */
+  supplierRounding: 100,
+  /** Weekly supplier price walk per category: step size and bounds of the multiplier. */
+  marketSigma: 0.035,
+  marketMin: 0.9,
+  marketMax: 1.1,
+  /** "Tukar uang": once a day, this much from savings comes back as small change. */
+  exchangeBundle: { 500: 10, 1000: 10, 2000: 5, 5000: 5, 10000: 0, 20000: 0, 50000: 0, 100000: 0 },
+} as const;
+
+export const DELIVERY = {
+  ojekMinutes: 30,
+  ojekFee: 5_000,
+  ojekMaxPacks: 5,
+  /** The kurir comes the next morning at this hour. */
+  kurirHour: 7,
+  kurirFee: 10_000,
+  /** Kurir orders at least this big ship free. */
+  kurirFreeFrom: 100_000,
+  /** Motorbike speed in metres per real second. */
+  bikeSpeed: 9,
+  /** Real seconds the courier spends dropping boxes. */
+  dropSeconds: 2,
+} as const;
+
+export const SHOP = {
+  /** Shelf space at the start, in slots (each item pack uses `shelfSlots`). */
+  shelfSlots: 40,
+  /** Places in the queue in front of the counter, including the one at the counter. */
+  queueSlots: 4,
+} as const;
+
+export const CUSTOMERS = {
+  /** Base arrivals per game hour by hour of day (index 0 = 00:00), at reputation 50 in fine weather. */
+  ratePerHour: [
+    0.1, 0.1, 0.1, 0.1, 0.1, 0.5, 2.0, 2.4, 1.6, 1.0, 1.0, 1.4, 1.6, 1.2, 0.9, 1.0, 1.6, 2.0, 2.0,
+    1.6, 1.2, 0.6, 0.3, 0.1,
+  ],
+  /** Arrival multiplier = repBase + repSpan × reputation / 100 (0.5× at 0, 1.8× at 100). */
+  repBase: 0.5,
+  repSpan: 1.3,
+  weatherMult: { cerah: 1, berawan: 0.95, hujan: 0.75, hujanDeras: 0.5 },
+  /** Walking speed in metres per real second. */
+  walkSpeed: 2.2,
+  /** Patience in real seconds at reputation 50, plus this much per reputation point above 50. */
+  patienceSec: 60,
+  patiencePerRep: 0.2,
+  /** Patience drains this much slower while nobody minds the counter. */
+  unattendedDrain: 0.5,
+  /** Relative odds of 1, 2 or 3 different items in an order. */
+  lineCountWeights: [5, 3, 2],
+  /** Relative odds of buying 1, 2 or 3 of an item. */
+  qtyWeights: [55, 30, 15],
+  /** Chance to pick another item of the same category when one is sold out. */
+  substituteChance: 0.3,
+  /** How customers pay cash: exact money, the smallest note that covers it, one note up, or 100k. */
+  tenderOdds: { exact: 25, smallest: 45, nextUp: 20, big: 10 },
+  /** "Minta uang pas": chance they have exact money, and the share of patience it costs. */
+  exactChance: 0.6,
+  exactPatienceCost: 0.2,
+  /** Chance a customer hands back change that was too generous. */
+  honesty: 0.4,
+} as const;
+
+/** Purchase probability, the brief's §5.3 formula with retuned intercept and slope (D-56). */
+export const PRICING = {
+  intercept: 2.7,
+  slope: 1.75,
+  baseMin: 0.05,
+  baseMax: 1,
+  repCenter: 50,
+  repDivisor: 250,
+  affinityDivisor: 500,
+  pMin: 0.02,
+  pMax: 0.98,
+  /** Price ratio bands for the Murah / Wajar / Mahal / Kemahalan labels (upper bounds). */
+  bands: { murah: 0.95, wajar: 1.1, mahal: 1.3 },
+} as const;
+
+export const SERVICE = {
+  /** Real seconds a checkout may take before stars drop: base plus per unit ordered. */
+  expectedSec: 15,
+  expectedSecPerUnit: 2,
+  /** Stars lost when service takes longer than 1.5× and 2× the expected time. */
+  slowRatio: 1.5,
+  verySlowRatio: 2,
+  /** At most this many stars are lost for wrong lines. */
+  maxWrongLinePenalty: 3,
+  shortChangeStars: 2,
+} as const;
+
+export const REPUTATION = {
+  start: 40,
+  /** Reputation change per star rating, 1 to 5 stars (gains softened in D-57). */
+  perStar: [-0.6, -0.3, 0, 0.08, 0.2],
+  shortChange: -1.5,
+  /** Only charged when the refused price was above the Wajar band (D-57). */
+  priceReject: -0.5,
+  leftEmpty: -0.5,
+  leftImpatient: -1,
+} as const;
+
+export const STATS = {
+  /** Day summaries kept for the weekly Buku Kas view. */
+  daysKept: 56,
+  /** Recent customers kept for the Riwayat pelanggan tab. */
+  customerLogKept: 200,
+} as const;
+
+export const DEMAND = {
+  /** Demand multiplier per item time-of-day curve, for morning (05–10), midday (10–15) and evening (15+). */
+  curves: {
+    flat: [1, 1, 1],
+    morning: [1.7, 0.8, 0.6],
+    noon: [0.8, 1.7, 0.9],
+    evening: [0.6, 0.9, 1.7],
+  },
+  /** Hours at which midday and evening begin. */
+  middayHour: 10,
+  eveningHour: 15,
+} as const;
 
 export const WORLD = {
   /** Side length of the square village map, in world units (1 unit = 1 m). */
@@ -103,6 +250,10 @@ export const CAMERA = {
   maxZoom: 1.5,
   /** Distance factor while the player is inside a building. */
   indoorFactor: 0.6,
+  /** Counter shot: camera distance in metres, and how far south of Pak Darmo it aims so the
+   * customers sit above the counter panel on screen. */
+  counterDistance: 8.5,
+  counterFocusOffset: 1.8,
   /** Exponential smoothing rates (higher = snappier). */
   followRate: 6,
   zoomRate: 5,

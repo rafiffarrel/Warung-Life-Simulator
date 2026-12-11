@@ -1,17 +1,68 @@
-import type { TextKey } from '../i18n';
-import type { DayIndex, GameState, Weather } from './state';
+import type { TextKey, TextVars } from '../i18n';
+import type { Rupiah } from './money';
+import type { DayIndex, DayReport, EntityId, GameState, Weather } from './state';
 
 export type ToastKey = Extract<TextKey, `toast.${string}`>;
+export type ToastTone = 'info' | 'good' | 'warn';
+
+export type RejectReason = 'price' | 'stockout' | 'patience';
 
 /** Everything the sim reports back to the UI, audio and save layers. */
 export type SimEvent =
-  | { readonly type: 'toast'; readonly key: ToastKey; readonly tone: 'info' | 'good' | 'warn' }
-  | { readonly type: 'day/ended'; readonly day: DayIndex; readonly cause: 'sleep' | 'dozeOff' }
-  | { readonly type: 'weather/changed'; readonly weather: Weather };
+  | {
+      readonly type: 'toast';
+      readonly key: ToastKey;
+      readonly tone: ToastTone;
+      readonly vars?: TextVars;
+    }
+  | {
+      readonly type: 'day/ended';
+      readonly day: DayIndex;
+      readonly cause: 'sleep' | 'dozeOff';
+      readonly report: DayReport;
+    }
+  | { readonly type: 'weather/changed'; readonly weather: Weather }
+  | {
+      readonly type: 'sale';
+      readonly customerId: EntityId;
+      readonly amount: Rupiah;
+      readonly stars: number;
+    }
+  | {
+      readonly type: 'customer/rejected';
+      readonly customerId: EntityId;
+      readonly reason: RejectReason;
+    }
+  | { readonly type: 'customer/atCounter'; readonly customerId: EntityId }
+  | { readonly type: 'delivery/arrived'; readonly orderId: EntityId };
 
 export interface SimResult {
   readonly state: GameState;
   readonly events: readonly SimEvent[];
+}
+
+export const toast = (key: ToastKey, tone: ToastTone, vars?: TextVars): SimEvent =>
+  vars ? { type: 'toast', key, tone, vars } : { type: 'toast', key, tone };
+
+/** A result that changes nothing and only explains why. */
+export const refuse = (state: GameState, key: ToastKey, vars?: TextVars): SimResult => ({
+  state,
+  events: [toast(key, 'info', vars)],
+});
+
+/** Runs systems one after another, threading the state and collecting their events. */
+export function pipe(
+  state: GameState,
+  ...systems: readonly ((s: GameState) => SimResult)[]
+): SimResult {
+  let current = state;
+  const events: SimEvent[] = [];
+  for (const system of systems) {
+    const result = system(current);
+    current = result.state;
+    events.push(...result.events);
+  }
+  return { state: current, events };
 }
 
 type Handler<E> = (event: E) => void;

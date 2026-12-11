@@ -31,10 +31,39 @@ describe('Toasts', () => {
     render(<Toasts />);
     act(() => {
       for (let i = 0; i < UI.maxToasts + 2; i += 1) {
-        simEvents.emit({ type: 'toast', key: 'toast.dozedOff', tone: 'warn' });
+        simEvents.emit({ type: 'toast', key: 'toast.ojekLimit', tone: 'info', vars: { max: i } });
       }
     });
-    expect(screen.getAllByText(id.toast.dozedOff)).toHaveLength(UI.maxToasts);
+    expect(screen.getAllByText(/^Ojek cuma muat/)).toHaveLength(UI.maxToasts);
+    expect(screen.queryByText('Ojek cuma muat 0 pak.')).toBeNull();
+  });
+
+  it('merges a repeated message into one toast with a count', () => {
+    render(<Toasts />);
+    act(() => {
+      simEvents.emit({ type: 'toast', key: 'toast.dozedOff', tone: 'warn' });
+      simEvents.emit({ type: 'toast', key: 'toast.sleepTooEarly', tone: 'info' });
+      simEvents.emit({ type: 'toast', key: 'toast.dozedOff', tone: 'warn' });
+    });
+    expect(screen.getAllByText(id.toast.dozedOff)).toHaveLength(1);
+    expect(screen.getByText('×2')).toBeTruthy();
+    const order = screen.getAllByRole('paragraph').map((p) => p.textContent);
+    expect(order).toEqual([id.toast.sleepTooEarly, `${id.toast.dozedOff}×2`]);
+  });
+
+  it('fills in variables and writes amounts as Rupiah', () => {
+    render(<Toasts />);
+    act(() =>
+      simEvents.emit({
+        type: 'toast',
+        key: 'toast.exchangedMasjid',
+        tone: 'good',
+        vars: { amount: 50_000 },
+      }),
+    );
+    expect(
+      screen.getByText('Pengurus masjid menukar Rp 50.000 jadi uang receh. Matur nuwun!'),
+    ).toBeTruthy();
   });
 
   it('stops listening after unmount', () => {

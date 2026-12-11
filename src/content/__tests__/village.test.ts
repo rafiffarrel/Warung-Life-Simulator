@@ -1,12 +1,16 @@
 import { describe, expect, it } from 'vitest';
-import { PLAYER, WORLD } from '../../config/game';
+import { NAV, PLAYER, SHOP, WORLD } from '../../config/game';
 import { COLLIDERS } from '../../sim/spatial/colliders';
 import { NAV_GRID } from '../../sim/spatial/navGrid';
 import { findPath } from '../../sim/spatial/pathfinding';
 import type { Vec2 } from '../../sim/state';
 import {
   BAMBOO_CLUMPS,
+  BOX_SPOT,
   BUILDINGS,
+  COUNTER_SPOT,
+  COURIER_ROUTE,
+  CUSTOMER_ORIGINS,
   DOCK,
   FURNITURE,
   HOME_SPAWN,
@@ -14,13 +18,14 @@ import {
   LAPANGAN,
   MAIN_ROAD,
   PATHS,
+  QUEUE_SPOTS,
   SAWAH,
   TREES,
   buildingAt,
+  doorstep,
   rect,
   rectContains,
   rectsOverlap,
-  type BuildingDef,
   type Rect,
 } from '../village';
 
@@ -32,23 +37,6 @@ const inMap = (r: Rect): boolean =>
   r.maxX <= WORLD.walkLimit &&
   r.minZ >= -WORLD.walkLimit &&
   r.maxZ <= WORLD.walkLimit;
-
-/** A point 1.5 m outside the middle of the building's front door. */
-function doorstep(b: BuildingDef): Vec2 {
-  const { rect: r } = b;
-  const cx = (r.minX + r.maxX) / 2;
-  const cz = (r.minZ + r.maxZ) / 2;
-  switch (b.door) {
-    case 'n':
-      return { x: cx, z: r.minZ - 1.5 };
-    case 's':
-      return { x: cx, z: r.maxZ + 1.5 };
-    case 'e':
-      return { x: r.maxX + 1.5, z: cz };
-    case 'w':
-      return { x: r.minX - 1.5, z: cz };
-  }
-}
 
 const circleClear = (p: Vec2, radius: number): boolean =>
   COLLIDERS.every((r) => !rectContains(r, p, radius));
@@ -141,5 +129,35 @@ describe('village reachability', () => {
     const middle = { x: (field.minX + field.maxX) / 2, z: (field.minZ + field.maxZ) / 2 };
     const path = routeFromHome(middle);
     expect(path?.at(-1)).not.toEqual(middle);
+  });
+});
+
+describe('shop spots', () => {
+  const walkable = (p: Vec2): boolean => circleClear(p, NAV.clearance);
+
+  it('stands Pak Darmo behind the counter inside the warung', () => {
+    expect(buildingAt(COUNTER_SPOT)?.id).toBe('warung');
+    expect(walkable(COUNTER_SPOT)).toBe(true);
+  });
+
+  it('keeps the queue, the box pile and every customer origin on open ground', () => {
+    for (const spot of [...QUEUE_SPOTS, BOX_SPOT, ...CUSTOMER_ORIGINS]) {
+      expect(walkable(spot), `${spot.x},${spot.z}`).toBe(true);
+    }
+    expect(QUEUE_SPOTS).toHaveLength(SHOP.queueSlots);
+  });
+
+  it('lets the courier ride the main road', () => {
+    for (const p of Object.values(COURIER_ROUTE)) {
+      expect(p.z).toBeGreaterThan(MAIN_ROAD.minZ);
+      expect(p.z).toBeLessThan(MAIN_ROAD.maxZ);
+    }
+    expect(Math.abs(COURIER_ROUTE.stop.x - BOX_SPOT.x)).toBeLessThan(1);
+  });
+
+  it('gives every interactable a unique id and places it on reachable ground', () => {
+    expect(new Set(INTERACTABLES.map((i) => i.id)).size).toBe(INTERACTABLES.length);
+    for (const i of INTERACTABLES)
+      expect(findPath(NAV_GRID, HOME_SPAWN, i.pos), i.id).not.toBeNull();
   });
 });

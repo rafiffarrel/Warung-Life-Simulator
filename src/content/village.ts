@@ -81,15 +81,21 @@ export interface Ellipse {
   readonly radiusZ: number;
 }
 
-export type InteractableKind = 'bed';
+/** Where small change can be swapped for savings once a day (D-31). */
+export type ExchangePlace = 'masjid' | 'tetangga';
 
-export interface InteractableDef {
+interface InteractableBase {
   readonly id: string;
-  readonly kind: InteractableKind;
   readonly pos: Vec2;
   /** Distance within which the context button offers this interaction, in metres. */
   readonly radius: number;
 }
+
+export type InteractableDef =
+  | (InteractableBase & { readonly kind: 'bed' | 'counter' | 'boxes' })
+  | (InteractableBase & { readonly kind: 'exchange'; readonly place: ExchangePlace });
+
+export type InteractableKind = InteractableDef['kind'];
 
 export const rect = (minX: number, minZ: number, maxX: number, maxZ: number): Rect => ({
   minX,
@@ -290,8 +296,66 @@ export const HOME_SPAWN: Vec2 = { x: -33.4, z: 20.6 };
 /** Facing angle on waking (radians; 0 faces south toward the camera, π faces north). */
 export const HOME_FACING = Math.PI;
 
+/** Where Pak Darmo stands while minding the warung, facing the street (north). */
+export const COUNTER_SPOT: Vec2 = { x: -32, z: 6.7 };
+export const COUNTER_FACING = Math.PI;
+
+/** Places in front of the counter; index 0 is the customer being served. */
+export const QUEUE_SPOTS: readonly Vec2[] = [
+  { x: -32, z: 4.5 },
+  { x: -33.4, z: 4.4 },
+  { x: -34.7, z: 4.3 },
+  { x: -33.9, z: 3.1 },
+];
+
+/** Where delivered boxes are stacked, just east of the warung front. */
+export const BOX_SPOT: Vec2 = { x: -26.6, z: 5.4 };
+
+/** The courier rides in along the main road, stops at the warung and rides on west. */
+export const COURIER_ROUTE = {
+  from: { x: 66, z: 1.6 },
+  stop: { x: -26.6, z: 1.6 },
+  to: { x: -66, z: 1.6 },
+} as const satisfies Record<string, Vec2>;
+
+/** A point 1.5 m outside the middle of the building's front door. */
+export function doorstep(b: BuildingDef): Vec2 {
+  const { rect: r } = b;
+  const cx = (r.minX + r.maxX) / 2;
+  const cz = (r.minZ + r.maxZ) / 2;
+  switch (b.door) {
+    case 'n':
+      return { x: cx, z: r.minZ - 1.5 };
+    case 's':
+      return { x: cx, z: r.maxZ + 1.5 };
+    case 'e':
+      return { x: r.maxX + 1.5, z: cz };
+    case 'w':
+      return { x: r.minX - 1.5, z: cz };
+  }
+}
+
+const SHOPPER_HOMES: readonly BuildingKind[] = ['house', 'masjid', 'school', 'pesantren'];
+
+/** Where generic customers come from and go back to: doorsteps and both ends of the main road. */
+export const CUSTOMER_ORIGINS: readonly Vec2[] = [
+  ...BUILDINGS.filter((b) => b.id !== 'rumahDarmo' && SHOPPER_HOMES.includes(b.kind)).map(doorstep),
+  { x: -57, z: -1.5 },
+  { x: 57, z: -1.5 },
+];
+
 export const INTERACTABLES: readonly InteractableDef[] = [
   { id: 'darmoBed', kind: 'bed', pos: { x: -34.1, z: 20.6 }, radius: 1.5 },
+  { id: 'warungCounter', kind: 'counter', pos: { x: -32, z: 6.9 }, radius: 2 },
+  { id: 'deliveryBoxes', kind: 'boxes', pos: BOX_SPOT, radius: 1.8 },
+  { id: 'tukarMasjid', kind: 'exchange', place: 'masjid', pos: { x: -19, z: -6.6 }, radius: 2 },
+  {
+    id: 'tukarWarungNasi',
+    kind: 'exchange',
+    place: 'tetangga',
+    pos: { x: -13, z: 3.8 },
+    radius: 2,
+  },
 ];
 
 const TREE_SEED = 0x7a11e;

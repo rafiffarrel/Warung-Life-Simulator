@@ -10,3 +10,5 @@ Anything here is a candidate for a later version, not a promise.
 | Cloud save sync                        | Today's backup/transfer path is the Kode Warung string. Sync would need accounts and a backend.                                                                      |
 | Real-device performance lab            | The 60 fps target is checked with emulation in development; profiling across several real Android phones is a manual follow-up.                                      |
 | In-world guide path for missions       | Missions show their path on the Peta minimap; a 3D ground arrow or trail in the world is a possible extra.                                                           |
+| Per-item shelf placement               | The 3D rack shows packs in catalogue order; letting the player arrange goods (and customers reaching for them) would need a placement editor.                        |
+| Drag-and-drop between notes            | Change is given by tapping notes; dragging notes from the drawer onto the tray would be a nice touch-screen extra.                                                   |

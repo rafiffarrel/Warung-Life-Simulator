@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
-import { WEATHER } from '../../config/game';
+import { TIME, WEATHER } from '../../config/game';
 import { createInitialState } from '../state';
-import { tick } from '../tick';
+import { tick, tickStepFor } from '../tick';
 import { GAME_SEC_PER_TICK, dayStartTime, minuteOfDay } from '../time';
 import { atTime, runSim, ticksPerHour } from './support/run';
 
@@ -16,7 +16,8 @@ describe('tick', () => {
 
   it('advances the clock by one fixed step', () => {
     const state = createInitialState(9);
-    expect(tick(state, GAME_SEC_PER_TICK).state.clock.t).toBe(state.clock.t + 12);
+    expect(tick(state, tickStepFor(state)).state.clock.t).toBe(state.clock.t + GAME_SEC_PER_TICK);
+    expect(GAME_SEC_PER_TICK).toBe(12);
   });
 
   it('passes one game minute every five ticks and one hour every 300', () => {
@@ -25,9 +26,11 @@ describe('tick', () => {
   });
 
   it('makes Pak Darmo doze off at 01:00 and wake on the next day', () => {
-    const result = tick(atTime(createInitialState(9), 24, 59), 60);
+    const result = tick(atTime(createInitialState(9), 24, 59), { realDt: 0.1, gameDtSec: 60 });
     expect(result.state.clock).toEqual({ day: 2, t: dayStartTime(2) });
-    expect(result.events).toContainEqual({ type: 'day/ended', day: 1, cause: 'dozeOff' });
+    expect(result.events).toContainEqual(
+      expect.objectContaining({ type: 'day/ended', day: 1, cause: 'dozeOff' }),
+    );
   });
 
   it('switches weather at segment boundaries during the day', () => {
@@ -41,5 +44,19 @@ describe('tick', () => {
     const { state, events } = runSim(atTime(rainyAfternoon, 10, 59), 10, idle);
     expect(state.world.weather.current).toBe('hujan');
     expect(events).toEqual([{ type: 'weather/changed', weather: 'hujan' }]);
+  });
+});
+
+describe('tickStepFor', () => {
+  it('runs the clock at half speed behind the counter (D-05) but keeps real time', () => {
+    const state = createInitialState(9);
+    const free = tickStepFor(state);
+    const counter = tickStepFor({ ...state, player: { ...state.player, activity: 'counter' } });
+    expect(free).toEqual({ realDt: TIME.simDt, gameDtSec: GAME_SEC_PER_TICK });
+    expect(counter).toEqual({
+      realDt: TIME.simDt,
+      gameDtSec: GAME_SEC_PER_TICK * TIME.counterFactor,
+    });
+    expect(Number.isInteger(counter.gameDtSec)).toBe(true);
   });
 });

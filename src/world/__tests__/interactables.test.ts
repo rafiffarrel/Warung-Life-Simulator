@@ -2,10 +2,12 @@ import { describe, expect, it } from 'vitest';
 import { INTERACTABLES, type InteractableDef } from '../../content/village';
 import { id } from '../../i18n/id';
 import { t } from '../../i18n';
+import { createInitialState } from '../../sim/state';
 import {
   INTERACTION_LABEL,
   actionFor,
   interactableById,
+  isAvailable,
   nearestInteractable,
 } from '../interactables';
 
@@ -30,8 +32,33 @@ describe('nearestInteractable', () => {
 
 describe('interactions', () => {
   it('turn a bed into a sleep request with a Tidur label', () => {
-    expect(actionFor('bed')).toEqual({ type: 'player/sleep' });
+    expect(actionFor(a)).toEqual({ type: 'player/sleep' });
     expect(t(INTERACTION_LABEL.bed)).toBe(id.action.bed);
+  });
+
+  it('map the shop spots to their actions', () => {
+    const byKind = (kind: InteractableDef['kind']): InteractableDef[] =>
+      INTERACTABLES.filter((i) => i.kind === kind);
+    expect(byKind('counter').map(actionFor)).toEqual([{ type: 'counter/enter' }]);
+    expect(byKind('boxes').map(actionFor)).toEqual([{ type: 'stock/unpack' }]);
+    expect(byKind('exchange').map(actionFor)).toEqual([
+      { type: 'money/exchange', at: 'masjid' },
+      { type: 'money/exchange', at: 'tetangga' },
+    ]);
+    for (const def of INTERACTABLES) expect(t(INTERACTION_LABEL[def.kind])).not.toContain('.');
+  });
+
+  it('offer the boxes only when a delivery is waiting and the counter only when free', () => {
+    const state = createInitialState(1);
+    const boxes = INTERACTABLES.find((i) => i.kind === 'boxes');
+    const counter = INTERACTABLES.find((i) => i.kind === 'counter');
+    if (!boxes || !counter) throw new Error('missing shop interactables');
+    expect(isAvailable(boxes, state)).toBe(false);
+    expect(isAvailable(boxes, { ...state, boxes: [{ id: 1, lines: [] }] })).toBe(true);
+    expect(isAvailable(counter, state)).toBe(true);
+    const serving = { ...state, player: { ...state.player, activity: 'counter' as const } };
+    expect(isAvailable(counter, serving)).toBe(false);
+    expect(isAvailable(a, serving)).toBe(true);
   });
 
   it('look interactables up by id', () => {

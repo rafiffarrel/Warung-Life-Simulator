@@ -11,14 +11,24 @@ const fresh = createInitialState(7);
 
 describe('player state', () => {
   it('starts next to the bed', () => {
-    expect(fresh.player).toEqual({ pos: HOME_SPAWN, facing: HOME_FACING, teleportSeq: 0 });
+    expect(fresh.player).toEqual({
+      pos: HOME_SPAWN,
+      facing: HOME_FACING,
+      teleportSeq: 0,
+      activity: 'free',
+    });
   });
 });
 
 describe('setPlayerPosition', () => {
   it('records the reported position and facing', () => {
     const { state, events } = setPlayerPosition(fresh, { x: 3, z: -4 }, 1.2);
-    expect(state.player).toEqual({ pos: { x: 3, z: -4 }, facing: 1.2, teleportSeq: 0 });
+    expect(state.player).toEqual({
+      pos: { x: 3, z: -4 },
+      facing: 1.2,
+      teleportSeq: 0,
+      activity: 'free',
+    });
     expect(events).toEqual([]);
   });
 
@@ -31,6 +41,11 @@ describe('setPlayerPosition', () => {
     expect(setPlayerPosition(fresh, { x: Number.NaN, z: 0 }, 0).state).toBe(fresh);
     expect(setPlayerPosition(fresh, { x: 0, z: Infinity }, 0).state).toBe(fresh);
     expect(setPlayerPosition(fresh, { x: 0, z: 0 }, Number.NaN).state).toBe(fresh);
+  });
+
+  it('keeps Pak Darmo behind the counter while he serves', () => {
+    const serving = { ...fresh, player: { ...fresh.player, activity: 'counter' as const } };
+    expect(setPlayerPosition(serving, { x: 1, z: 1 }, 0).state).toBe(serving);
   });
 
   it('is reachable through the reducer', () => {
@@ -47,7 +62,12 @@ describe('teleportHome', () => {
   it('puts Pak Darmo by his bed and bumps the teleport counter', () => {
     const moved = setPlayerPosition(fresh, { x: 20, z: 20 }, 2).state;
     const home = teleportHome(moved);
-    expect(home.player).toEqual({ pos: HOME_SPAWN, facing: HOME_FACING, teleportSeq: 1 });
+    expect(home.player).toEqual({
+      pos: HOME_SPAWN,
+      facing: HOME_FACING,
+      teleportSeq: 1,
+      activity: 'free',
+    });
   });
 
   it('happens whenever a day ends', () => {

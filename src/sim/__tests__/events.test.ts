@@ -1,5 +1,7 @@
 import { describe, expect, it, vi } from 'vitest';
 import { createEventBus, type SimEvent } from '../events';
+import { createInitialState } from '../state';
+import { buildReport } from '../systems/stats';
 
 describe('createEventBus', () => {
   it('delivers events only to handlers of that type', () => {
@@ -23,7 +25,8 @@ describe('createEventBus', () => {
     bus.on('day/ended', second);
 
     offFirst();
-    bus.emit({ type: 'day/ended', day: 1, cause: 'sleep' });
+    const report = buildReport(createInitialState(1));
+    bus.emit({ type: 'day/ended', day: 1, cause: 'sleep', report });
 
     expect(first).not.toHaveBeenCalled();
     expect(second).toHaveBeenCalledTimes(1);

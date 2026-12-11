@@ -1,5 +1,11 @@
 import { describe, expect, it } from 'vitest';
-import { createInitialState } from '../../state';
+import { STATS } from '../../../config/game';
+import { createInitialState, emptyDayStats, type GameState } from '../../state';
+import { atCounter, serving, withStock } from '../../__tests__/support/fixtures';
+import { startCheckout } from '../checkout';
+import { updateDelivery } from '../delivery';
+import { placeOrder } from '../market';
+import { addToday } from '../stats';
 import { dayStartTime } from '../../time';
 import { atTime } from '../../__tests__/support/run';
 import { endDay, requestSleep, shouldDozeOff } from '../dayEnd';
@@ -17,7 +23,7 @@ describe('requestSleep', () => {
   it('ends the day from 19:00 onwards', () => {
     const result = requestSleep(atTime(fresh, 19));
     expect(result.state.clock).toEqual({ day: 2, t: dayStartTime(2) });
-    expect(result.events[0]).toEqual({ type: 'day/ended', day: 1, cause: 'sleep' });
+    expect(result.events[0]).toMatchObject({ type: 'day/ended', day: 1, cause: 'sleep' });
   });
 
   it('also works after midnight', () => {
@@ -43,7 +49,9 @@ describe('endDay', () => {
 
   it('adds a warning toast when the player dozed off', () => {
     const { events } = endDay(atTime(fresh, 25), 'dozeOff');
-    expect(events).toContainEqual({ type: 'day/ended', day: 1, cause: 'dozeOff' });
+    expect(events).toContainEqual(
+      expect.objectContaining({ type: 'day/ended', day: 1, cause: 'dozeOff' }),
+    );
     expect(events).toContainEqual({ type: 'toast', key: 'toast.dozedOff', tone: 'warn' });
   });
 
@@ -54,5 +62,78 @@ describe('endDay', () => {
       const changed = events.some((e) => e.type === 'weather/changed');
       expect(changed).toBe(state.world.weather.current !== start.world.weather.current);
     }
+  });
+});
+
+describe('closing up at day end', () => {
+  const busy = (): GameState => {
+    const stocked = withStock(atTime(fresh, 21), { roti: 4, garam: 3 });
+    const withRoti = {
+      ...stocked,
+      shop: {
+        ...stocked.shop,
+        open: true,
+        shelf: { ...stocked.shop.shelf, roti: [{ qty: 4, cost: 10_000, expiresDay: 2 }] },
+      },
+    };
+    return startCheckout(
+      serving(atCounter(withRoti, [{ itemId: 'garam', qty: 1, price: 3_000 }], { 5000: 1 })),
+    );
+  };
+
+  it('sends customers home, closes the warung and frees Pak Darmo', () => {
+    const { state } = endDay(busy(), 'sleep');
+    expect(state.customers).toEqual([]);
+    expect(state.checkout).toBeNull();
+    expect(state.shop.open).toBe(false);
+    expect(state.player.activity).toBe('free');
+  });
+
+  it('throws out spoiled stock and books it in the report', () => {
+    const { state, events } = endDay(busy(), 'sleep');
+    expect(state.shop.shelf.roti).toBeUndefined();
+    expect(events).toContainEqual({
+      type: 'toast',
+      key: 'toast.spoiled',
+      tone: 'warn',
+      vars: { amount: 10_000 },
+    });
+    const ended = events.find((e) => e.type === 'day/ended');
+    expect(ended?.type === 'day/ended' && ended.report).toMatchObject({
+      day: 1,
+      spoiled: 10_000,
+      profit: -10_000,
+    });
+  });
+
+  it('keeps the report, starts a clean sheet and remembers only recent days', () => {
+    let state = createInitialState(8);
+    for (let day = 1; day <= STATS.daysKept + 3; day += 1) {
+      state = endDay(addToday(state, { revenue: day * 1_000 }), 'sleep').state;
+    }
+    expect(state.stats.days).toHaveLength(STATS.daysKept);
+    expect(state.stats.days.at(-1)).toMatchObject({ day: STATS.daysKept + 3 });
+    expect(state.stats.today).toEqual(emptyDayStats(state.reputation));
+  });
+
+  it('walks the supplier market when a new week starts', () => {
+    let state = createInitialState(8);
+    const start = state.market;
+    for (let day = 1; day < 7; day += 1) state = endDay(state, 'sleep').state;
+    expect(state.market).toBe(start);
+    state = endDay(state, 'sleep').state;
+    expect(state.clock.day).toBe(8);
+    expect(state.market.week).toBe(1);
+  });
+
+  it('lets a courier on its way drop the boxes', () => {
+    const ordered = placeOrder(atTime(fresh, 21), [{ itemId: 'garam', qty: 1 }], 'ojek').state;
+    const due = { ...ordered, clock: { ...ordered.clock, t: ordered.clock.t + 1_800 } };
+    const riding = updateDelivery(due, 0.1).state;
+    expect(riding.courier).not.toBeNull();
+    const { state, events } = endDay(riding, 'sleep');
+    expect(state.courier).toBeNull();
+    expect(state.boxes).toHaveLength(1);
+    expect(events).toContainEqual({ type: 'delivery/arrived', orderId: ordered.orders[0]?.id });
   });
 });

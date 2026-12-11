@@ -7,9 +7,11 @@ const clamp = (value: number, limit: number): number => Math.min(limit, Math.max
 
 /**
  * Records where the render layer has walked the player. Non-finite input is
- * ignored and the position is clamped to the walkable map.
+ * ignored, the position is clamped to the walkable map, and nothing moves
+ * while he is minding the counter.
  */
 export function setPlayerPosition(state: GameState, pos: Vec2, facing: number): SimResult {
+  if (state.player.activity === 'counter') return { state, events: [] };
   if (!Number.isFinite(pos.x) || !Number.isFinite(pos.z) || !Number.isFinite(facing)) {
     return { state, events: [] };
   }
@@ -28,6 +30,7 @@ export function teleportHome(state: GameState): GameState {
   return {
     ...state,
     player: {
+      ...state.player,
       pos: HOME_SPAWN,
       facing: HOME_FACING,
       teleportSeq: state.player.teleportSeq + 1,

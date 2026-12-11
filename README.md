@@ -25,13 +25,15 @@ Screenshots are added once the village is playable. Planned captures:
 
 ## Controls
 
-| Action                                     | Mobile                         | Desktop                      |
-| ------------------------------------------ | ------------------------------ | ---------------------------- |
-| Move                                       | Virtual joystick (bottom-left) | `W` `A` `S` `D` / arrow keys |
-| Interact (talk, Jaga Warung, fish, sleep…) | Context button (bottom-right)  | `E`                          |
-| Phone                                      | Phone button (top-right)       | `P`                          |
-| Pause                                      | Pause button                   | `Esc`                        |
-| Serve at the counter                       | Drag and drop                  | Mouse drag                   |
+| Action                                     | Mobile                                                  | Desktop                                          |
+| ------------------------------------------ | ------------------------------------------------------- | ------------------------------------------------ |
+| Move                                       | Virtual joystick (bottom-left)                          | `W` `A` `S` `D` / arrow keys                     |
+| Interact (talk, Jaga Warung, fish, sleep…) | Context button (bottom-right)                           | `E`                                              |
+| Phone                                      | Phone button (top-right)                                | `P`                                              |
+| Close a menu, leave the counter            | ✕ button, _Keluar_                                      | `Esc`                                            |
+| Pause                                      | Pause button                                            | `Esc`                                            |
+| Bag an item at the counter                 | Tap, long-press for a quantity, or drag into the kresek | Click or drag; `Enter`/`Space` on a focused item |
+| Hand over the kresek (_Selesai_)           | _Selesai_ button                                        | `Enter`                                          |
 
 ## Local development
 

@@ -11,6 +11,17 @@ const config: Config = {
         teal: { DEFAULT: '#2f8f8a', dark: '#1f6663', light: '#5fb8b2' },
         ink: { DEFAULT: '#2b2420', soft: '#5a4d44' },
       },
+      keyframes: {
+        'sale-pop': {
+          '0%': { opacity: '0', transform: 'translateY(12px) scale(0.9)' },
+          '15%': { opacity: '1', transform: 'translateY(0) scale(1)' },
+          '75%': { opacity: '1', transform: 'translateY(-10px)' },
+          '100%': { opacity: '0', transform: 'translateY(-24px)' },
+        },
+      },
+      animation: {
+        'sale-pop': 'sale-pop 1.8s ease-out forwards',
+      },
       fontFamily: {
         sans: ['ui-rounded', '"SF Pro Rounded"', 'system-ui', '"Segoe UI"', 'Roboto', 'sans-serif'],
       },

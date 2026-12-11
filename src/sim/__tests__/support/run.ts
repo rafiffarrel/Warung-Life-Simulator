@@ -2,7 +2,7 @@ import type { Action } from '../../actions';
 import type { SimEvent } from '../../events';
 import { applyAction } from '../../reducer';
 import type { GameState } from '../../state';
-import { tick } from '../../tick';
+import { tick, tickStepFor } from '../../tick';
 import {
   GAME_SEC_PER_TICK,
   SECONDS_PER_HOUR,
@@ -28,7 +28,7 @@ export function runSim(initial: GameState, ticks: number, policy: Policy): RunRe
       state = result.state;
       events.push(...result.events);
     }
-    const result = tick(state, GAME_SEC_PER_TICK);
+    const result = tick(state, tickStepFor(state));
     state = result.state;
     events.push(...result.events);
   }

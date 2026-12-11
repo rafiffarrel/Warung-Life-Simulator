@@ -2,6 +2,8 @@ import { useFrame, useThree } from '@react-three/fiber';
 import { useEffect, useRef } from 'react';
 import { Vector3 } from 'three';
 import { CAMERA } from '../config/game';
+import { COUNTER_SPOT } from '../content/village';
+import { useGameStore } from '../store/gameStore';
 import { damp } from './damp';
 import { playerView } from './playerView';
 
@@ -19,12 +21,15 @@ export function portraitBoost(aspect: number): number {
   return Math.min(CAMERA.maxPortraitBoost, CAMERA.portraitAspect / aspect);
 }
 
-/** Fixed-angle follow camera with wheel and pinch zoom; it moves closer indoors. */
+/**
+ * Fixed-angle follow camera with wheel and pinch zoom; it moves closer
+ * indoors and frames the counter while Pak Darmo serves.
+ */
 export function CameraRig(): null {
   const camera = useThree((s) => s.camera);
   const canvas = useThree((s) => s.gl.domElement);
   const target = useRef<Vector3 | null>(null);
-  const zoom = useRef({ current: 1, wanted: 1, indoor: 1 });
+  const zoom = useRef({ current: 1, wanted: 1, indoor: 1, counter: 0 });
 
   useEffect(() => {
     const pointers = new Map<number, { x: number; y: number }>();
@@ -71,8 +76,12 @@ export function CameraRig(): null {
     const z = zoom.current;
     z.current = damp(z.current, z.wanted, CAMERA.zoomRate, dt);
     z.indoor = damp(z.indoor, playerView.inside ? CAMERA.indoorFactor : 1, CAMERA.zoomRate, dt);
+    const serving = useGameStore.getState().sim.player.activity === 'counter';
+    z.counter = damp(z.counter, serving ? 1 : 0, CAMERA.zoomRate, dt);
 
-    const goal = new Vector3(playerView.x, CAMERA.targetHeight, playerView.z);
+    const goal = serving
+      ? new Vector3(COUNTER_SPOT.x, CAMERA.targetHeight, COUNTER_SPOT.z + CAMERA.counterFocusOffset)
+      : new Vector3(playerView.x, CAMERA.targetHeight, playerView.z);
     const t = target.current;
     if (!t || t.distanceTo(goal) > SNAP_DISTANCE) {
       target.current = goal;
@@ -84,8 +93,9 @@ export function CameraRig(): null {
       );
     }
     const focus = target.current ?? goal;
-    const distance =
-      CAMERA.distance * portraitBoost(state.size.width / state.size.height) * z.current * z.indoor;
+    const boost = portraitBoost(state.size.width / state.size.height);
+    const follow = CAMERA.distance * boost * z.current * z.indoor;
+    const distance = follow + (CAMERA.counterDistance * boost - follow) * z.counter;
     camera.position.set(
       focus.x,
       focus.y + distance * Math.sin(PITCH),

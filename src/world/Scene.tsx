@@ -3,6 +3,9 @@ import type { JSX } from 'react';
 import { CAMERA, RENDER } from '../config/game';
 import { useUiStore } from '../store/uiStore';
 import { CameraRig } from './CameraRig';
+import { Customers } from './Customers';
+import { DeliveryProps } from './DeliveryProps';
+import { ShelfGoods } from './ShelfGoods';
 import { GameLoop } from './GameLoop';
 import { Lighting } from './Lighting';
 import { PerfProbe } from './PerfProbe';
@@ -28,6 +31,9 @@ export function Scene(): JSX.Element {
       <CameraRig />
       <Lighting />
       <Village />
+      <Customers />
+      <DeliveryProps />
+      <ShelfGoods />
       {debug && <PerfProbe />}
     </Canvas>
   );
