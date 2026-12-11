@@ -1,12 +1,16 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64">
-  <rect width="64" height="64" rx="14" fill="#bfe3ee"/>
-  <rect x="0" y="48" width="64" height="16" fill="#9cc46a"/>
-  <rect x="14" y="28" width="36" height="24" fill="#f4e9d4"/>
-  <rect x="18" y="34" width="28" height="10" fill="#2b2420"/>
-  <rect x="20" y="36" width="6" height="6" fill="#e08a63"/>
-  <rect x="29" y="36" width="6" height="6" fill="#5fb8b2"/>
-  <rect x="38" y="36" width="6" height="6" fill="#a3cf72"/>
-  <rect x="12" y="44" width="40" height="5" fill="#9c4a2c"/>
-  <polygon points="8,30 32,12 56,30" fill="#c4643f"/>
-  <path d="M10 30h44v5c-3.7 0-3.7-3-7.3-3s-3.7 3-7.3 3-3.7-3-7.4-3-3.6 3-7.3 3-3.7-3-7.4-3-3.6 3-7.3 3z" fill="#2f8f8a"/>
+  <clipPath id="c"><rect width="64" height="64" rx="14"/></clipPath>
+  <g clip-path="url(#c)">
+    <rect x="0" y="0" width="64" height="64" fill="#bfe3ee"/>
+    <rect x="0" y="48" width="64" height="16" fill="#9cc46a"/>
+    <circle cx="50" cy="13" r="6" fill="#f2b632"/>
+    <rect x="14" y="28" width="36" height="24" fill="#f4e9d4"/>
+    <rect x="18" y="35" width="28" height="9" fill="#2b2420"/>
+    <rect x="20" y="37" width="6" height="6" rx="1" fill="#e08a63"/>
+    <rect x="29" y="37" width="6" height="6" rx="1" fill="#5fb8b2"/>
+    <rect x="38" y="37" width="6" height="6" rx="1" fill="#a3cf72"/>
+    <rect x="12" y="44" width="40" height="5" rx="1" fill="#9c4a2c"/>
+    <polygon points="8,30 32,12 56,30" fill="#c4643f"/>
+    <polygon points="10,30 54,30 54,32 52.63,33.34 51.25,34.47 49.88,35.23 48.5,35.5 47.13,35.23 45.75,34.47 44.38,33.34 43,32 41.63,33.34 40.25,34.47 38.88,35.23 37.5,35.5 36.13,35.23 34.75,34.47 33.38,33.34 32,32 30.63,33.34 29.25,34.47 27.88,35.23 26.5,35.5 25.13,35.23 23.75,34.47 22.38,33.34 21,32 19.63,33.34 18.25,34.47 16.88,35.23 15.5,35.5 14.13,35.23 12.75,34.47 11.38,33.34 10,32" fill="#2f8f8a"/>
+  </g>
 </svg>

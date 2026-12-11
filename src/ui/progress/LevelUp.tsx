@@ -3,6 +3,7 @@ import { t } from '../../i18n';
 import { simEvents } from '../../store/gameStore';
 import { useUiStore } from '../../store/uiStore';
 import { StarIcon } from '../components/Icons';
+import { Confetti } from '../juice/Confetti';
 
 /** Shows the celebration card whenever the warung moves up a level. */
 export function useLevelUp(): void {
@@ -18,11 +19,12 @@ export function LevelUp(): JSX.Element | null {
   if (level === null) return null;
   return (
     <div className="pointer-events-auto absolute inset-0 z-40 flex items-center justify-center bg-ink/50 p-6">
+      <Confetti key={level} />
       <section
         role="dialog"
         aria-modal="true"
         aria-label={t('level.celebrate', { level })}
-        className="flex w-full max-w-sm animate-pop-in flex-col items-center gap-3 rounded-[1.75rem] border-4 border-ink bg-cream p-6 text-center shadow-2xl"
+        className="relative flex w-full max-w-sm animate-pop-in flex-col items-center gap-3 rounded-[1.75rem] border-4 border-ink bg-cream p-6 text-center shadow-2xl"
       >
         <div className="flex gap-1" aria-hidden>
           <StarIcon size={28} />

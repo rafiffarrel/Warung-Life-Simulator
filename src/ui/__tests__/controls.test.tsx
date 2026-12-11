@@ -145,13 +145,13 @@ describe('DevOverlay', () => {
     render(<DevOverlay />);
     const overlay = screen.getByTestId('dev-overlay');
     expect(overlay.textContent).toContain(id.dev.calls);
-    expect(overlay.textContent).toContain('12');
+    expect(overlay.textContent).toContain('12 / 150');
     expect(overlay.textContent).toContain('-33.4, 20.6');
-    perfStats.calls = 99;
+    perfStats.calls = 151;
     act(() => {
       vi.advanceTimersByTime(300);
     });
-    expect(overlay.textContent).toContain('99');
+    expect(overlay.textContent).toContain('151 / 150 (lewat batas)');
   });
 });
 

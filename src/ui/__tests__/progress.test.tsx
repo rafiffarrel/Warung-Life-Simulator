@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 import { act, cleanup, fireEvent, render, renderHook, screen } from '@testing-library/react';
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 import { PROGRESSION, TUITION } from '../../config/game';
 import { ITEM_LIST, type ItemId } from '../../content/items';
 import { LANDLORD_SPOT } from '../../content/village';
@@ -27,13 +27,14 @@ import { formatRupiah } from '../format';
 import { usePauseForMenus } from '../hooks/usePauseForMenus';
 import { TopBar } from '../hud/TopBar';
 import { Phone } from '../phone/Phone';
-import { DaySheet } from '../phone/BukuKas';
+import { DaySheet } from '../report/DaySheet';
 import { CelenganSheet } from '../places/CelenganSheet';
 import { LandlordSheet } from '../places/LandlordSheet';
 import { LevelSheet } from '../progress/LevelSheet';
 import { LevelUp, useLevelUp } from '../progress/LevelUp';
 import { StoryScene } from '../story/StoryScene';
 import { TalkSheet } from '../talk/TalkSheet';
+import { preloadScreens } from '../lazyScreen';
 
 const sim = (): GameState => useGameStore.getState().sim;
 
@@ -47,6 +48,9 @@ const rich = (state: GameState, savings = 30_000_000): GameState => ({
 });
 
 const button = (name: string | RegExp): HTMLElement => screen.getByRole('button', { name });
+
+// Code-split screens render at once in tests, as they do once preloaded in the game.
+beforeAll(preloadScreens);
 
 beforeEach(() => {
   useUiStore.setState({

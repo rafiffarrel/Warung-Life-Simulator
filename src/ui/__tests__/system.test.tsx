@@ -1,6 +1,15 @@
 // @vitest-environment jsdom
 import { act, cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
-import { afterEach, beforeEach, describe, expect, it, vi, type MockInstance } from 'vitest';
+import {
+  afterEach,
+  beforeAll,
+  beforeEach,
+  describe,
+  expect,
+  it,
+  type MockInstance,
+  vi,
+} from 'vitest';
 import { App } from '../../App';
 import { HOME_SPAWN } from '../../content/village';
 import { makeSaveFile } from '../../save/schema';
@@ -17,6 +26,7 @@ import { Typewriter } from '../components/Typewriter';
 import { ErrorBoundary } from '../ErrorBoundary';
 import { TutorialCard } from '../hud/TutorialCard';
 import { SettingsPanel } from '../settings/SettingsPanel';
+import { preloadScreens } from '../lazyScreen';
 
 vi.mock('../../world/Scene', () => ({
   Scene: () => <div data-testid="scene" />,
@@ -39,6 +49,9 @@ function inGame(state: GameState): void {
   useGameStore.setState({ sim: state, pauseReasons: [] });
   useUiStore.setState({ screen: 'game' });
 }
+
+// Code-split screens render at once in tests, as they do once preloaded in the game.
+beforeAll(preloadScreens);
 
 beforeEach(() => {
   localStorage.clear();

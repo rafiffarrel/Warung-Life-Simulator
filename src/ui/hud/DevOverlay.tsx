@@ -1,4 +1,5 @@
 import { useEffect, useState, type JSX } from 'react';
+import { PERF_BUDGET } from '../../config/game';
 import { t } from '../../i18n';
 import { useUiStore } from '../../store/uiStore';
 import { perfStats } from '../../world/perfStats';
@@ -18,10 +19,16 @@ export function DevOverlay(): JSX.Element | null {
   }, [debug]);
 
   if (!debug) return null;
-  const rows: readonly [string, string][] = [
-    [t('dev.fps'), perfStats.fps.toFixed(0)],
+  const calls = { value: perfStats.calls, budget: PERF_BUDGET.drawCalls };
+  const over = calls.value > calls.budget;
+  const rows: readonly [string, string, boolean?][] = [
+    [
+      t('dev.fps'),
+      perfStats.fps.toFixed(0),
+      perfStats.fps > 0 && perfStats.fps < PERF_BUDGET.fpsWarnBelow,
+    ],
     [t('dev.frame'), `${perfStats.frameMs.toFixed(1)} ms`],
-    [t('dev.calls'), String(perfStats.calls)],
+    [t('dev.calls'), t(over ? 'dev.over' : 'dev.budget', calls), over],
     [t('dev.triangles'), String(perfStats.triangles)],
     [t('dev.geometries'), String(perfStats.geometries)],
     [t('dev.position'), `${playerView.x.toFixed(1)}, ${playerView.z.toFixed(1)}`],
@@ -31,10 +38,10 @@ export function DevOverlay(): JSX.Element | null {
       data-testid="dev-overlay"
       className="pointer-events-none absolute left-3 top-24 grid grid-cols-[auto_auto] gap-x-3 rounded-lg bg-ink/80 px-3 py-2 font-mono text-xs text-cream"
     >
-      {rows.map(([label, value]) => (
+      {rows.map(([label, value, warn]) => (
         <div key={label} className="contents">
           <dt>{label}</dt>
-          <dd className="text-right tabular-nums">{value}</dd>
+          <dd className={`text-right tabular-nums ${warn ? 'font-bold text-sun' : ''}`}>{value}</dd>
         </div>
       ))}
     </dl>

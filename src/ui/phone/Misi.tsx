@@ -240,7 +240,7 @@ function SahurToggle({ on }: { readonly on: boolean }): JSX.Element {
               role="radio"
               aria-checked={on === value}
               onClick={() => dispatch({ type: 'ramadan/sahur', on: value })}
-              className={`min-h-10 rounded-xl px-4 text-sm font-extrabold ${
+              className={`min-h-11 rounded-xl px-4 text-sm font-extrabold ${
                 on === value ? 'bg-teal text-cream' : 'bg-cream-dark text-ink-soft'
               }`}
             >
@@ -335,7 +335,7 @@ export function Misi(): JSX.Element {
             role="tab"
             aria-selected={tab === id}
             onClick={() => setTab(id)}
-            className={`min-h-10 flex-1 rounded-xl text-sm font-extrabold ${
+            className={`min-h-11 flex-1 rounded-xl text-sm font-extrabold ${
               tab === id ? 'bg-cream shadow' : 'text-ink-soft'
             }`}
           >

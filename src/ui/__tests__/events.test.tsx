@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 import { act, cleanup, fireEvent, render, renderHook, screen } from '@testing-library/react';
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 import { ADU_LARIS, DAILY_REWARD } from '../../config/game';
 import { COUNTER_SPOT, LOCATIONS } from '../../content/village';
 import { interpolate } from '../../i18n';
@@ -20,8 +20,10 @@ import { EventChips, FloodCard } from '../hud/EventBanner';
 import { interact } from '../interact';
 import { SideJobSheet } from '../minigames/SideJobSheet';
 import { AduLaris, standings } from '../phone/AduLaris';
-import { Hadiah, claimedDays } from '../phone/Hadiah';
+import { Hadiah } from '../phone/Hadiah';
+import { claimedDays } from '../phone/rewardStatus';
 import { Phone } from '../phone/Phone';
+import { preloadScreens } from '../lazyScreen';
 
 const sim = (): GameState => useGameStore.getState().sim;
 
@@ -30,6 +32,9 @@ function useSim(state: GameState): void {
 }
 
 const button = (name: string | RegExp): HTMLElement => screen.getByRole('button', { name });
+
+// Code-split screens render at once in tests, as they do once preloaded in the game.
+beforeAll(preloadScreens);
 
 beforeEach(() => {
   useUiStore.setState({

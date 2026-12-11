@@ -3,7 +3,14 @@ import { FISH, FISH_IDS } from '../../content/fish';
 import { t } from '../../i18n';
 import { useGameStore } from '../../store/gameStore';
 import { FishIcon } from '../components/Icons';
-import { ReelGame } from '../minigames/ReelGame';
+import { lazyScreen } from '../lazyScreen';
+import { LoadingPanel } from '../screens/LoadingScreen';
+
+/** The reel mini-game loads with the first bite. */
+const ReelGame = lazyScreen(
+  () => import('../minigames/ReelGame').then((m) => m.ReelGame),
+  <LoadingPanel />,
+);
 
 /** What he has caught so far, as small chips. */
 export function PantryChips(): JSX.Element | null {

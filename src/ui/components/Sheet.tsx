@@ -18,7 +18,7 @@ export function Sheet({
 }): JSX.Element {
   return (
     <div
-      className="pointer-events-auto absolute inset-0 z-30 flex items-center justify-center bg-ink/40 sm:p-6"
+      className="pointer-events-auto absolute inset-0 z-30 flex items-center justify-center bg-ink/40 motion-safe:animate-fade-in sm:p-6"
       onPointerDown={(e) => {
         if (e.target === e.currentTarget) onClose();
       }}
@@ -27,7 +27,7 @@ export function Sheet({
         role="dialog"
         aria-modal="true"
         aria-label={title}
-        className={`flex h-full w-full flex-col overflow-hidden bg-cream shadow-2xl sm:h-[min(48rem,100%)] sm:rounded-[1.75rem] sm:border-4 sm:border-ink ${
+        className={`flex h-full w-full flex-col overflow-hidden bg-cream shadow-2xl motion-safe:animate-sheet-in sm:h-[min(48rem,100%)] sm:rounded-[1.75rem] sm:border-4 sm:border-ink ${
           wide ? 'sm:max-w-2xl' : 'sm:max-w-md'
         }`}
       >

@@ -1,5 +1,4 @@
-import { useState, type JSX } from 'react';
-import { GAME } from '../../config/game';
+import { useEffect, useState, type JSX } from 'react';
 import { t } from '../../i18n';
 import { latestSave, listSlots, summarize } from '../../save/storage';
 import { Confirm } from '../components/Confirm';
@@ -9,6 +8,8 @@ import { importGame, loadGame, startNewGame } from '../session';
 import { Credits } from '../settings/Credits';
 import { ImportCode } from '../settings/KodeWarung';
 import { SettingsPanel } from '../settings/SettingsPanel';
+import { whenIdle } from '../lazyScreen';
+import { GameScreen } from './GameScreen';
 import { LoadList } from './SlotList';
 
 type Panel = 'none' | 'load' | 'import' | 'settings' | 'credits';
@@ -135,6 +136,8 @@ export function Title(): JSX.Element {
   const [entries, setEntries] = useState(listSlots);
   const [panel, setPanel] = useState<Panel>('none');
   const [askNew, setAskNew] = useState(false);
+  // Fetch the 3D village's code while the player reads the menu.
+  useEffect(() => whenIdle(() => void GameScreen.preload().catch(() => undefined)), []);
   const latest = latestSave(entries);
   const auto = entries.find((entry) => entry.slot === 'auto')?.read;
   const refresh = (): void => setEntries(listSlots());
@@ -157,10 +160,12 @@ export function Title(): JSX.Element {
       <div className="flex w-full max-w-md flex-1 flex-col items-center justify-center gap-5">
         <TitleArt />
         <div className="text-center">
-          <h1 className="text-4xl font-black tracking-tight text-terracotta-dark">{GAME.title}</h1>
+          <h1 className="text-4xl font-black tracking-tight text-terracotta-dark">
+            {t('app.name')}
+          </h1>
           <p className="mt-1 text-base text-ink-soft">{t('title.tagline')}</p>
         </div>
-        <nav className="flex w-full max-w-xs flex-col gap-3" aria-label={GAME.title}>
+        <nav className="flex w-full max-w-xs flex-col gap-3" aria-label={t('app.name')}>
           {latest && (
             <button
               type="button"

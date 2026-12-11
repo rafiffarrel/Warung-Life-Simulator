@@ -26,11 +26,11 @@ function NeedBar({ id }: { readonly id: NeedId }): JSX.Element {
       aria-valuenow={value}
     >
       <span
-        className={`w-14 text-[11px] font-bold ${low ? 'text-terracotta-dark' : 'text-ink-soft'}`}
+        className={`w-12 text-[11px] font-bold min-[400px]:w-14 ${low ? 'text-terracotta-dark' : 'text-ink-soft'}`}
       >
         {label}
       </span>
-      <span className="h-2 w-20 overflow-hidden rounded-full bg-cream-dark">
+      <span className="h-2 w-14 overflow-hidden rounded-full bg-cream-dark min-[400px]:w-20">
         <span
           className={`block h-full rounded-full ${low ? 'bg-terracotta-dark motion-safe:animate-pulse' : BAR_TINT[id]}`}
           style={{ width: `${value}%` }}

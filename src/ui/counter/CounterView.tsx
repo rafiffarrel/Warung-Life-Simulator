@@ -109,7 +109,7 @@ function CustomerCard({
             <button
               type="button"
               onClick={onReveal}
-              className="min-h-9 rounded-full bg-white px-3 text-sm font-bold text-teal-dark shadow-sm"
+              className="min-h-11 rounded-full bg-white px-3 text-sm font-bold text-teal-dark shadow-sm"
             >
               {t('counter.recall')}
             </button>

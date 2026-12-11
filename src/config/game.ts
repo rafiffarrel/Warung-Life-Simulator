@@ -4,8 +4,12 @@
  */
 import type { Weather } from '../sim/state';
 
-export const GAME = {
-  title: 'Warung Kampung',
+/** Colours the browser and the installed app use around the game. */
+export const BRAND = {
+  /** Toolbar and status bar (terracotta). */
+  theme: '#c4643f',
+  /** Splash screen behind the icon while the app starts (cream). */
+  background: '#f4e9d4',
 } as const;
 
 export const TIME = {
@@ -600,6 +604,13 @@ export const CAMERA = {
   far: 320,
 } as const;
 
+/** Performance budgets (brief §7.4, docs/PERFORMANCE.md), shown in the dev overlay. */
+export const PERF_BUDGET = {
+  drawCalls: 150,
+  /** The target is 60 fps; the overlay marks the fps once it drops below this. */
+  fpsWarnBelow: 55,
+} as const;
+
 export const RENDER = {
   shadowMapSize: 1024,
   /** Half-size of the sun's shadow frustum around the player, in metres. */
@@ -733,7 +744,19 @@ export const WEATHER_LOOK: Readonly<Record<Weather, WeatherLook>> = {
   hujanDeras: { light: 0.52, gray: 0.7, fogNear: 22, fogFar: 85 },
 };
 
+/** Small motion touches (all skipped when the system asks for reduced motion). */
+export const JUICE = {
+  /** The money counter rolls to a new amount over this long. */
+  countUpMs: 650,
+  /** While rolling it shows whole steps of this many rupiah. */
+  countUpStep: 100,
+  /** Confetti pieces for a level up or the ending. */
+  confettiPieces: 36,
+} as const;
+
 export const UI = {
+  /** The loading screen fades out over this long once the village has drawn. */
+  loadingFadeMs: 450,
   /** How long a toast stays on screen, in milliseconds. */
   toastMs: 3500,
   /** Most toasts shown at once; older ones drop off. */

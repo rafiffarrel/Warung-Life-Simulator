@@ -17,17 +17,9 @@ import {
   TrophyIcon,
 } from '../components/Icons';
 import { Sheet } from '../components/Sheet';
-import { AduLaris } from './AduLaris';
-import { Belanja } from './Belanja';
-import { BukuKas } from './BukuKas';
-import { BukuUtang } from './BukuUtang';
-import { Hadiah, useRewardWaiting } from './Hadiah';
-import { Misi } from './Misi';
-import { Pengaturan } from './Pengaturan';
-import { Pesan } from './Pesan';
-import { Peta } from './Peta';
-import { Renovasi } from './Renovasi';
-import { Tagihan } from './Tagihan';
+import { lazyScreen, type LazyScreen } from '../lazyScreen';
+import { LoadingPanel } from '../screens/LoadingScreen';
+import { useRewardWaiting } from './rewardStatus';
 
 type AppId = Exclude<PhoneApp, 'home'>;
 
@@ -116,18 +108,19 @@ function Home(): JSX.Element {
   );
 }
 
-const SCREENS: Readonly<Record<AppId, () => JSX.Element>> = {
-  belanja: Belanja,
-  bukuKas: BukuKas,
-  bukuUtang: BukuUtang,
-  renovasi: Renovasi,
-  tagihan: Tagihan,
-  pesan: Pesan,
-  misi: Misi,
-  peta: Peta,
-  hadiah: Hadiah,
-  aduLaris: AduLaris,
-  pengaturan: Pengaturan,
+/** Each app's code loads the first time it opens (or in idle time once the village is up). */
+const SCREENS: Readonly<Record<AppId, LazyScreen<object>>> = {
+  belanja: lazyScreen(() => import('./Belanja').then((m) => m.Belanja), <LoadingPanel />),
+  bukuKas: lazyScreen(() => import('./BukuKas').then((m) => m.BukuKas), <LoadingPanel />),
+  bukuUtang: lazyScreen(() => import('./BukuUtang').then((m) => m.BukuUtang), <LoadingPanel />),
+  renovasi: lazyScreen(() => import('./Renovasi').then((m) => m.Renovasi), <LoadingPanel />),
+  tagihan: lazyScreen(() => import('./Tagihan').then((m) => m.Tagihan), <LoadingPanel />),
+  pesan: lazyScreen(() => import('./Pesan').then((m) => m.Pesan), <LoadingPanel />),
+  misi: lazyScreen(() => import('./Misi').then((m) => m.Misi), <LoadingPanel />),
+  peta: lazyScreen(() => import('./Peta').then((m) => m.Peta), <LoadingPanel />),
+  hadiah: lazyScreen(() => import('./Hadiah').then((m) => m.Hadiah), <LoadingPanel />),
+  aduLaris: lazyScreen(() => import('./AduLaris').then((m) => m.AduLaris), <LoadingPanel />),
+  pengaturan: lazyScreen(() => import('./Pengaturan').then((m) => m.Pengaturan), <LoadingPanel />),
 };
 
 /** Pak Darmo's phone: shopping, books, renovations, bills, messages, missions, the map, rewards, Adu Laris and settings. */

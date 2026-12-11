@@ -1,27 +1,12 @@
-import { useState, type JSX } from 'react';
+import type { JSX } from 'react';
 import { DAILY_REWARD } from '../../config/game';
 import { rewardForDay } from '../../content/rewards';
 import { t } from '../../i18n';
 import { nextRewardDay } from '../../sim/systems/dailyReward';
-import type { RewardsState } from '../../sim/state';
 import { useGameStore } from '../../store/gameStore';
 import { GiftIcon } from '../components/Icons';
-import { formatRupiah, localDateString } from '../format';
-
-/** Days already ticked off on the calendar, as it would show today. */
-export function claimedDays(rewards: RewardsState, today: string): number {
-  const next = nextRewardDay(rewards, today);
-  return next === null ? rewards.streak : next - 1;
-}
-
-/** Today's real date; read once when the app opens. */
-const useToday = (): string => useState(() => localDateString(new Date()))[0];
-
-/** Whether today's check-in is still waiting (for the phone badge). */
-export function useRewardWaiting(): boolean {
-  const today = useToday();
-  return useGameStore((s) => nextRewardDay(s.sim.rewards, today) !== null);
-}
+import { formatRupiah } from '../format';
+import { claimedDays, useToday } from './rewardStatus';
 
 /** The daily check-in calendar: 30 days of small rewards and a sarung at the end. */
 export function Hadiah(): JSX.Element {

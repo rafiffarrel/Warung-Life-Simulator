@@ -19,3 +19,20 @@ body {
 canvas {
   touch-action: none;
 }
+
+/* Cuts off whatever pokes past the screen without making it scrollable, so a focused
+   button near the edge can never slide the whole game sideways (hidden where clip is unknown). */
+.screen-clip {
+  overflow: hidden;
+  overflow: clip;
+}
+
+/* Buttons give a little squish when pressed (zero specificity, so any class wins). */
+@media (prefers-reduced-motion: no-preference) {
+  :where(button) {
+    transition: transform 120ms ease-out;
+  }
+  :where(button:not(:disabled):active) {
+    transform: scale(0.96);
+  }
+}

@@ -5,7 +5,7 @@ import { averageStars } from '../../sim/systems/stats';
 import { useUiStore } from '../../store/uiStore';
 import { ItemIcon } from '../components/ItemIcon';
 import { Sheet } from '../components/Sheet';
-import { DaySheet } from '../phone/BukuKas';
+import { DaySheet } from './DaySheet';
 
 const oneDecimal = (n: number): string => n.toFixed(1).replace('.', ',');
 

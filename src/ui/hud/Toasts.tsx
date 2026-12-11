@@ -62,7 +62,7 @@ export function Toasts(): JSX.Element {
       {toasts.map(({ id, text, tone, count }) => (
         <p
           key={id}
-          className={`max-w-sm rounded-2xl px-4 py-2 text-center text-sm font-semibold shadow-lg ${TONE_CLASS[tone]}`}
+          className={`max-w-sm rounded-2xl px-4 py-2 text-center text-sm font-semibold shadow-lg motion-safe:animate-toast-in ${TONE_CLASS[tone]}`}
         >
           {text}
           {count > 1 && <span className="ml-1.5 font-extrabold">×{count}</span>}

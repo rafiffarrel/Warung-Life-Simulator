@@ -187,7 +187,7 @@ export function Peta(): JSX.Element {
             <button
               type="button"
               onClick={() => track(null)}
-              className="min-h-10 rounded-xl bg-cream-dark px-3 text-xs font-bold"
+              className="min-h-11 rounded-xl bg-cream-dark px-3 text-xs font-bold"
             >
               {t('peta.clear')}
             </button>

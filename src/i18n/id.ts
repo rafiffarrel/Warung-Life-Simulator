@@ -2,6 +2,7 @@
  * Bahasa Indonesia dictionary. Every player-facing string lives here so that
  * other languages can be added as files that satisfy the same `Dict` shape.
  */
+import { app, loading } from './id/app';
 import { aduLaris, eventToasts, events, fishing, hadiah, jobs } from './id/events';
 import { categories, items } from './id/items';
 import { misi, missions, peta } from './id/missions';
@@ -21,6 +22,8 @@ import {
 } from './id/system';
 
 export const id = {
+  app,
+  loading,
   hud: {
     day: 'Hari ke-{day}',
     date: '{weekday}, {dayOfMonth} {month}',
@@ -383,6 +386,8 @@ export const id = {
     triangles: 'Segitiga',
     geometries: 'Geometri',
     position: 'Posisi',
+    budget: '{value} / {budget}',
+    over: '{value} / {budget} (lewat batas)',
   },
   toast: {
     ...eventToasts,

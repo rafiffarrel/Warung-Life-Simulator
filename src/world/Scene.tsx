@@ -1,5 +1,5 @@
-import { Canvas } from '@react-three/fiber';
-import type { JSX } from 'react';
+import { Canvas, useFrame } from '@react-three/fiber';
+import { useRef, type JSX } from 'react';
 import { CAMERA, QUALITY } from '../config/game';
 import { useSettingsStore } from '../store/settingsStore';
 import { useUiStore } from '../store/uiStore';
@@ -18,12 +18,22 @@ import { Village } from './Village';
 import { Celengan, WarungDressing } from './WarungDressing';
 import { FloodWater, Rain } from './WeatherFx';
 
+/** Calls back once a frame has been drawn (useFrame runs before a frame, so on the second). */
+function FirstFrame({ onFrame }: { readonly onFrame: () => void }): null {
+  const frames = useRef(0);
+  useFrame(() => {
+    frames.current += 1;
+    if (frames.current === 2) onFrame();
+  });
+  return null;
+}
+
 /**
  * The 3D view. Children run their per-frame work in this order: sim tick,
  * player movement, camera, lights, then the village's cut-away update.
  * A new graphics preset rebuilds the canvas so shadows switch cleanly.
  */
-export function Scene(): JSX.Element {
+export function Scene({ onFirstFrame }: { readonly onFirstFrame: () => void }): JSX.Element {
   const debug = useUiStore((s) => s.debug);
   const graphics = useSettingsStore((s) => s.settings.graphics);
   const quality = QUALITY[graphics];
@@ -52,6 +62,7 @@ export function Scene(): JSX.Element {
       <Rain />
       <FloodWater />
       {debug && <PerfProbe />}
+      <FirstFrame onFrame={onFirstFrame} />
     </Canvas>
   );
 }

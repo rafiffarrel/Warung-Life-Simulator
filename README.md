@@ -5,16 +5,27 @@ You play **Pak Darmo**, a widowed father who runs a tiny roadside warung. His so
 
 All in-game text is in Bahasa Indonesia. The game runs in the browser, works offline as an installable PWA, and generates every model, sound and icon in code.
 
-> **Status:** in development. Milestones **M0–M7** are done: the village, the shop loop, village life, progression with Raka's story, village events with side content, plus saves, settings, sound, music and a first-day tutorial are playable. See [`docs/PLAN.md`](docs/PLAN.md) for the roadmap.
+> **Status:** feature-complete. Milestones **M0–M8** are done: the village, the shop loop, village life, progression with Raka's story, village events and side content, saves and settings, sound and music, a first-day tutorial, and the polish and performance pass (installable offline PWA, loading screen, mobile layout). **M9** ships it to Vercel. See [`docs/PLAN.md`](docs/PLAN.md) for the roadmap.
 
 ## Screenshots
 
-Screenshots are added once the village is playable. Planned captures:
+Real captures from a phone are still to come (see the backlog). Here is what each one will show:
 
-1. The village at golden hour, with Pak Darmo walking past the rice fields toward the warung.
-2. The counter view mid-checkout: the speech bubble order, the kresek bag and the change tray.
-3. The in-game phone open on the Buku Kas app, showing the weekly bar chart.
-4. The end-of-day report after a good day.
+1. **Title screen.** A hand-drawn warung under a morning sky on a cream page, with big rounded buttons: _Lanjutkan_ with the last save's day and money, _Main Baru_, _Muat_ and _Pengaturan_.
+2. **The village at golden hour.** Pak Darmo walks past the rice paddies toward the warung's terracotta roof and teal awning; residents head home and the street lamps start to glow. The HUD shows the day, the clock, money, the needs bars and the first-day guide card.
+3. **The counter mid-checkout.** A customer's speech bubble lists the order; goods from the rack drop into the kresek; the drawer below holds notes from Rp 500 to Rp 100.000 for making change.
+4. **The phone on Buku Kas.** Today's profit and loss line by line, and a seven-day bar chart of profit in teal and terracotta.
+5. **A level up.** Confetti bursts around the _Lv 2_ card while the money counter rolls up in the corner.
+6. **The day report.** Sales, stars and a short reflection after Pak Darmo goes to sleep.
+
+## Install on your phone
+
+The game is a Progressive Web App: after the first visit it plays fully offline.
+
+- **Android (Chrome):** open the site, then tap **⋮ → Install app** (or **Add to Home screen**).
+- **iPhone (Safari):** tap **Share → Add to Home Screen**.
+
+Saves stay on the device. Copy your _Kode Warung_ in _Pengaturan_ to back up a warung or move it to another phone.
 
 ## How to play
 
@@ -75,7 +86,11 @@ npm run dev
 | `npm run test`      | Run the Vitest suite once          |
 | `npm run format`    | Format everything with Prettier    |
 
-**Developer overlay:** press `` ` `` (backtick) in a dev build, or add `?debug` to the URL in any build, to see fps, frame time, draw calls, triangles and Pak Darmo's position.
+**Developer overlay:** press `` ` `` (backtick) in a dev build, or add `?debug` to the URL in any build, to see fps, frame time, draw calls against the 150 budget, triangles and Pak Darmo's position.
+
+## Performance
+
+The title screen needs 129 KB (gzip) and shows in about 1.5 s on a throttled phone over slow 4G. The 3D village (252 KB) loads while the title is open. The village draws in 18–19 draw calls (budget 150). Phone apps, mini-games and story scenes load on first use. Budgets, measurements and how to repeat them are in [`docs/PERFORMANCE.md`](docs/PERFORMANCE.md).
 
 ## Tests
 
@@ -83,13 +98,13 @@ npm run dev
 npm run test
 ```
 
-Game rules live in `src/sim/` as pure TypeScript with no React or Three imports, so they're tested headlessly with Vitest. UI tests opt into jsdom per file. Lint rules keep the simulation deterministic: no `Math.random`, `Date` or browser globals inside `src/sim/`.
+Game rules live in `src/sim/` as pure TypeScript with no React or Three imports, so they're tested headlessly with Vitest. UI tests opt into jsdom per file. Lint rules keep the simulation deterministic: no `Math.random`, `Date` or browser globals inside `src/sim/`. The build tools in `tools/` (icon drawing, PNG writing, the splash) have their own tests.
 
 ## Deploy to Vercel
 
 1. Push the repository to GitHub.
 2. On vercel.com choose **Add New → Project → Import Git Repository** and pick this repo.
-3. The framework preset is **Vite**. `vercel.json` already sets the build command, output directory, SPA rewrites and long-term caching for `/assets`.
+3. The framework preset is **Vite**. `vercel.json` already sets the build command, output directory, SPA rewrites, long-term caching for `/assets`, and no-cache headers for the service worker and the manifest.
 4. Deploy. Pull requests get preview deployments automatically.
 
 ## Project structure
@@ -105,7 +120,8 @@ src/
   world/    React Three Fiber scene: village, characters, lighting
   ui/       HUD, counter view, phone apps, screens, minigames
   audio/    procedural Web Audio sound and music
-docs/       SPEC, PLAN, DECISIONS, BACKLOG
+tools/      build-time code: app icons drawn from shapes, the loading splash
+docs/       SPEC, PLAN, DECISIONS, BACKLOG, PERFORMANCE
 ```
 
 ## Documentation
@@ -114,6 +130,7 @@ docs/       SPEC, PLAN, DECISIONS, BACKLOG
 - [`docs/PLAN.md`](docs/PLAN.md): architecture, schemas and milestones
 - [`docs/DECISIONS.md`](docs/DECISIONS.md): decisions taken along the way
 - [`docs/BACKLOG.md`](docs/BACKLOG.md): ideas out of the current scope
+- [`docs/PERFORMANCE.md`](docs/PERFORMANCE.md): performance budgets and the mobile pass
 
 ## License
 

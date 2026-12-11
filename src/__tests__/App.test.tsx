@@ -1,14 +1,18 @@
 // @vitest-environment jsdom
 import { act, cleanup, render, screen } from '@testing-library/react';
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 import { App } from '../App';
 import { createInitialState } from '../sim/state';
 import { useGameStore } from '../store/gameStore';
 import { useUiStore } from '../store/uiStore';
+import { preloadScreens } from '../ui/lazyScreen';
 
 vi.mock('../world/Scene', () => ({
   Scene: () => <div data-testid="scene" />,
 }));
+
+// Code-split screens render at once in tests, as they do once preloaded in the game.
+beforeAll(preloadScreens);
 
 beforeEach(() => {
   useGameStore.setState({ sim: createInitialState(1), pauseReasons: [] });

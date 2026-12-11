@@ -6,16 +6,16 @@ import { useGameStore } from '../../store/gameStore';
 import { useUiStore } from '../../store/uiStore';
 import { Sheet } from '../components/Sheet';
 import { formatRupiah } from '../format';
-import { QuizGame } from './QuizGame';
-import { RhythmGame } from './RhythmGame';
-import { TimingGame } from './TimingGame';
+import { lazyScreen, type LazyScreen } from '../lazyScreen';
+import { LoadingPanel } from '../screens/LoadingScreen';
 
+/** Each mini-game loads with its first side job. */
 const GAMES: Readonly<
-  Record<MinigameKind, (p: { onDone: (score: number) => void }) => JSX.Element>
+  Record<MinigameKind, LazyScreen<{ readonly onDone: (score: number) => void }>>
 > = {
-  rhythm: RhythmGame,
-  timing: TimingGame,
-  quiz: QuizGame,
+  rhythm: lazyScreen(() => import('./RhythmGame').then((m) => m.RhythmGame), <LoadingPanel />),
+  timing: lazyScreen(() => import('./TimingGame').then((m) => m.TimingGame), <LoadingPanel />),
+  quiz: lazyScreen(() => import('./QuizGame').then((m) => m.QuizGame), <LoadingPanel />),
 };
 
 type Phase =
