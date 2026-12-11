@@ -1,4 +1,13 @@
-import { CUSTOMERS, DEBT, DUST, REPUTATION, SERVICE, SOCIAL } from '../../config/game';
+import {
+  CUSTOMERS,
+  DEBT,
+  DIGITAL,
+  DUST,
+  QRIS,
+  REPUTATION,
+  SERVICE,
+  SOCIAL,
+} from '../../config/game';
 import { ITEMS, type ItemId } from '../../content/items';
 import { NPCS } from '../../content/npcs';
 import { refuse, toast, type SimEvent, type SimResult } from '../events';
@@ -17,6 +26,7 @@ import type { CheckoutSession, Customer, GameState, SaleLine } from '../state';
 import { orderTotal, sendHome, tenderStyle } from './customers';
 import { writeDebt } from './debt';
 import { takeUnits, unitsOf } from './inventory';
+import { computeModifiers } from './modifiers';
 import { changeAffinity } from './social';
 import { addToday, changeReputation, recordItemSale } from './stats';
 
@@ -64,6 +74,7 @@ export function bagAdd(state: GameState, itemId: ItemId, qty: number): SimResult
   const session = state.checkout;
   if (!session) return refuse(state, 'toast.noCustomer');
   if (!Number.isInteger(qty) || qty <= 0 || !(itemId in ITEMS)) return { state, events: [] };
+  if (ITEMS[itemId].category === 'digital') return refuse(state, 'toast.digital.useKeypad');
   const inBag = session.bag[itemId] ?? 0;
   const add = Math.min(qty, unitsOf(state.shop.shelf, itemId) - inBag);
   if (add <= 0) return refuse(state, 'toast.outOfStock');
@@ -89,7 +100,9 @@ export function changeAdd(state: GameState, denom: Denom): SimResult {
   const found = sessionCustomer(state);
   if (!found) return refuse(state, 'toast.noCustomer');
   const { session, customer } = found;
-  if (!customer.tender) return refuse(state, 'toast.credit.noChange');
+  if (!customer.tender) {
+    return refuse(state, customer.qris ? 'toast.qris.noChange' : 'toast.credit.noChange');
+  }
   if (state.wallet.drawer[denom] - session.change[denom] <= 0) return refuse(state, 'toast.noNote');
   return {
     state: withSession(state, { ...session, change: addDenom(session.change, denom, 1) }),
@@ -132,6 +145,41 @@ export function askExact(state: GameState): SimResult {
     events: [lucky ? toast('toast.exact.yes', 'good') : toast('toast.exact.no', 'info')],
   };
 }
+
+/** What sending a customer's pulsa or token costs from the digital deposit. */
+export const digitalCost = (itemId: ItemId, qty = 1): number => ITEMS[itemId].buyPrice * qty;
+
+/**
+ * Sends pulsa, data or a token to the number typed on the keypad (D-22). A
+ * wrong number sends nothing and costs the customer some patience.
+ */
+export function sendDigital(state: GameState, input: string): SimResult {
+  const found = sessionCustomer(state);
+  if (!found?.customer.digital) return { state, events: [] };
+  const { session, customer } = found;
+  const { itemId, number } = found.customer.digital;
+  if ((session.bag[itemId] ?? 0) > 0) return { state, events: [] };
+  if (state.wallet.digital < digitalCost(itemId)) return refuse(state, 'toast.digital.noBalance');
+  if (input !== number) {
+    const cost = DIGITAL.wrongNumberPatience * customer.patienceMax;
+    return {
+      state: {
+        ...state,
+        customers: state.customers.map((c) =>
+          c.id === customer.id ? { ...c, patience: c.patience - cost } : c,
+        ),
+      },
+      events: [toast('toast.digital.wrong', 'warn')],
+    };
+  }
+  return {
+    state: withSession(state, { ...session, bag: { ...session.bag, [itemId]: 1 } }),
+    events: [toast('toast.digital.sent', 'good', { itemId })],
+  };
+}
+
+/** The bank's cut of a QRIS payment, in whole Rupiah. */
+export const qrisFee = (amount: number): number => Math.round(amount * QRIS.mdr);
 
 export interface ServiceCheck {
   /** What the customer pays for: ordered units that are actually in the kresek. */
@@ -244,23 +292,39 @@ export function confirmCheckout(state: GameState): SimResult {
     return refuse(withSession(state, { ...session, change: emptyDenoms() }), 'toast.noNote');
   }
 
-  const honesty = customer.npcId ? NPCS[customer.npcId].personality.honesty : CUSTOMERS.honesty;
+  const mods = computeModifiers(state);
+  const honesty = Math.min(
+    1,
+    (customer.npcId ? NPCS[customer.npcId].personality.honesty : CUSTOMERS.honesty) +
+      mods.honestyBonus,
+  );
   const { value: honest, rng } = withRng(state.rng, (r) =>
     check.overChange > 0 ? r.chance(honesty) : false,
   );
   const returned = honest ? exactNotes(check.overChange) : emptyDenoms();
   const drawer = addDenoms(addDenoms(afterChange, customer.tender ?? emptyDenoms()), returned);
 
+  const fee = customer.qris ? qrisFee(check.amount) : 0;
   let shelf = state.shop.shelf;
-  let next: GameState = { ...state, rng, wallet: { ...state.wallet, drawer } };
+  let digital = state.wallet.digital;
+  const savings = state.wallet.savings + (customer.qris ? check.amount - fee : 0);
+  let next: GameState = { ...state, rng, wallet: { ...state.wallet, drawer, savings } };
   let cogs = 0;
   for (const line of check.delivered) {
+    if (ITEMS[line.itemId].category === 'digital') {
+      const cost = digitalCost(line.itemId, line.qty);
+      digital -= cost;
+      cogs += cost;
+      next = recordItemSale(next, line.itemId, line.qty, line.qty * line.price, cost);
+      continue;
+    }
     const taken = takeUnits(shelf, line.itemId, line.qty);
     if (!taken) continue;
     shelf = taken.shelf;
     cogs += taken.cost;
     next = recordItemSale(next, line.itemId, line.qty, line.qty * line.price, taken.cost);
   }
+  next = { ...next, wallet: { ...next.wallet, digital } };
   next = {
     ...next,
     shop: { ...next.shop, shelf, dust: Math.min(100, next.shop.dust + DUST.perSale) },
@@ -275,8 +339,10 @@ export function confirmCheckout(state: GameState): SimResult {
   next = addToday(next, {
     revenue: check.amount,
     cogs,
+    fees: fee,
     served: 1,
     starsTotal: stars,
+    fiveStars: stars === 5 ? 1 : 0,
     changeLost: lost,
     creditSales: session.onCredit ? check.amount : 0,
   });

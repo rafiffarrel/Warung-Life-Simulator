@@ -54,6 +54,8 @@ export function customer(id: number, overrides: Partial<Customer> = {}): Custome
     tender: null,
     vague: false,
     wantsCredit: false,
+    qris: false,
+    digital: null,
     patience: 60,
     patienceMax: 60,
     ...overrides,

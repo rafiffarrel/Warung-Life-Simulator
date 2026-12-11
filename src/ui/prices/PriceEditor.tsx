@@ -3,7 +3,7 @@ import { ECONOMY } from '../../config/game';
 import { ITEMS, type ItemId } from '../../content/items';
 import { t } from '../../i18n';
 import type { Rupiah } from '../../sim/money';
-import { packPrice, stockableItems } from '../../sim/systems/market';
+import { packPrice, sellableItems } from '../../sim/systems/market';
 import {
   maxPrice,
   minPrice,
@@ -11,6 +11,7 @@ import {
   purchaseChance,
   type PriceBand,
 } from '../../sim/systems/pricing';
+import { useShallow } from 'zustand/react/shallow';
 import { useGameStore } from '../../store/gameStore';
 import { useUiStore } from '../../store/uiStore';
 import { ItemIcon } from '../components/ItemIcon';
@@ -108,11 +109,12 @@ export function PriceEditor(): JSX.Element | null {
   const prices = useGameStore((s) => s.sim.shop.prices);
   const market = useGameStore((s) => s.sim.market);
   const reputation = useGameStore((s) => s.sim.reputation);
+  const items = useGameStore(useShallow((s) => sellableItems(s.sim)));
   if (overlay !== 'prices') return null;
   return (
     <Sheet title={t('prices.title')} onClose={close}>
       <ul className="h-full space-y-2 overflow-y-auto px-3 pb-6">
-        {stockableItems().map((item) => (
+        {items.map((item) => (
           <PriceRow
             key={item.id}
             itemId={item.id}

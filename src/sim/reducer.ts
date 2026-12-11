@@ -10,14 +10,25 @@ import {
   changeAdd,
   changeRemove,
   confirmCheckout,
+  sendDigital,
   startCheckout,
 } from './systems/checkout';
+import {
+  depositJar,
+  payRent,
+  payTuition,
+  repayCoop,
+  topUpDigital,
+  withdrawJar,
+} from './systems/bills';
 import { requestSleep } from './systems/dayEnd';
 import { collectDebt, forgiveDebt } from './systems/debt';
 import { placeOrder } from './systems/market';
+import { deliverForMission, offerMissions } from './systems/missions';
 import { buyMeal, eatFromStock, startRest, stopRest } from './systems/needs';
 import { setPlayerPosition } from './systems/player';
 import { setPrice } from './systems/pricing';
+import { buyKiosk, buyUpgrade, levelUp } from './systems/progression';
 import {
   enterCounter,
   exchangeMoney,
@@ -27,6 +38,7 @@ import {
   unpackBoxes,
 } from './systems/shop';
 import { chooseReply, giveGift, talkTo } from './systems/social';
+import { finishScene, readMessage } from './systems/story';
 
 /** Validates and applies one player action. Invalid actions leave the state unchanged. */
 export function applyAction(state: GameState, action: Action): SimResult {
@@ -45,8 +57,12 @@ export function applyAction(state: GameState, action: Action): SimResult {
       return stopRest(state);
     case 'cat/pet':
       return petCat(state);
-    case 'npc/talk':
-      return talkTo(state, action.npcId);
+    case 'npc/talk': {
+      const talked = talkTo(state, action.npcId);
+      if (!talked.events.some((e) => e.type === 'dialogue')) return talked;
+      const offered = offerMissions(talked.state, action.npcId);
+      return { state: offered.state, events: [...talked.events, ...offered.events] };
+    }
     case 'npc/choose':
       return chooseReply(state, action.npcId, action.choice);
     case 'npc/gift':
@@ -85,7 +101,33 @@ export function applyAction(state: GameState, action: Action): SimResult {
       return answerCredit(state, action.accept);
     case 'checkout/confirm':
       return confirmCheckout(state);
+    case 'checkout/digitalSend':
+      return sendDigital(state, action.input);
     case 'money/exchange':
       return exchangeMoney(state, action.at);
+    case 'digital/topUp':
+      return topUpDigital(state, action.amount);
+    case 'level/up':
+      return levelUp(state);
+    case 'upgrade/buy':
+      return buyUpgrade(state, action.upgradeId);
+    case 'kiosk/buy':
+      return buyKiosk(state);
+    case 'rent/pay':
+      return payRent(state);
+    case 'tuition/pay':
+      return payTuition(state);
+    case 'coop/repay':
+      return repayCoop(state, action.amount);
+    case 'jar/deposit':
+      return depositJar(state, action.amount);
+    case 'jar/withdraw':
+      return withdrawJar(state, action.amount);
+    case 'story/seen':
+      return finishScene(state);
+    case 'message/read':
+      return readMessage(state, action.id);
+    case 'mission/deliver':
+      return deliverForMission(state, action.missionId);
   }
 }

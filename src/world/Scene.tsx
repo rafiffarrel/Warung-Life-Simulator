@@ -13,6 +13,7 @@ import { Npcs } from './Npcs';
 import { PerfProbe } from './PerfProbe';
 import { Player } from './Player';
 import { Village } from './Village';
+import { Celengan, WarungDressing } from './WarungDressing';
 
 /**
  * The 3D view. Children run their per-frame work in this order: sim tick,
@@ -38,6 +39,8 @@ export function Scene(): JSX.Element {
       <Cat />
       <DeliveryProps />
       <ShelfGoods />
+      <WarungDressing />
+      <Celengan />
       {debug && <PerfProbe />}
     </Canvas>
   );

@@ -1,5 +1,7 @@
 import { ITEMS } from '../content/items';
+import { MISSIONS } from '../content/missions';
 import { NPCS } from '../content/npcs';
+import { UPGRADES } from '../content/upgrades';
 import { formatClock, t } from '../i18n';
 import type { TextVars } from '../i18n';
 import { SECONDS_PER_DAY, SECONDS_PER_MINUTE } from '../sim/time';
@@ -27,9 +29,20 @@ export function itemName(id: string): string {
   return id in ITEMS ? t(`items.${id as keyof typeof ITEMS}`) : id;
 }
 
+/** An upgrade's display name, or the raw id if it isn't one. */
+export function upgradeName(id: string): string {
+  return id in UPGRADES ? t(`upgrades.names.${id as keyof typeof UPGRADES}`) : id;
+}
+
+/** A mission's title, or the raw id if it isn't one. */
+export function missionTitle(id: string): string {
+  return id in MISSIONS ? t(`missions.title.${id as keyof typeof MISSIONS}`) : id;
+}
+
 /**
  * Turns the sim's toast variables into display text: `amount` is Rupiah,
- * `npc` adds the resident's `name` and `itemId` adds the item's name as `item`.
+ * `npc` adds the resident's `name`, `itemId` the item's name as `item`,
+ * `upgradeId` the upgrade's name as `upgrade` and `mission` its `title`.
  */
 export function formatToastVars(vars: TextVars | undefined): TextVars | undefined {
   if (!vars) return vars;
@@ -37,5 +50,7 @@ export function formatToastVars(vars: TextVars | undefined): TextVars | undefine
   if (typeof vars.amount === 'number') out.amount = formatRupiah(vars.amount);
   if (typeof vars.npc === 'string') out.name = npcName(vars.npc);
   if (typeof vars.itemId === 'string') out.item = itemName(vars.itemId);
+  if (typeof vars.upgradeId === 'string') out.upgrade = upgradeName(vars.upgradeId);
+  if (typeof vars.mission === 'string') out.title = missionTitle(vars.mission);
   return out;
 }

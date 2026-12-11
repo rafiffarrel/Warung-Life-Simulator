@@ -93,7 +93,7 @@ interface InteractableBase {
 
 export type InteractableDef =
   | (InteractableBase & {
-      readonly kind: 'bed' | 'counter' | 'boxes' | 'meal' | 'rest' | 'broom';
+      readonly kind: 'bed' | 'counter' | 'boxes' | 'meal' | 'rest' | 'broom' | 'jar' | 'landlord';
     })
   | (InteractableBase & { readonly kind: 'exchange'; readonly place: ExchangePlace });
 
@@ -306,12 +306,15 @@ export const HOME_FACING = Math.PI;
 export const COUNTER_SPOT: Vec2 = { x: -32, z: 6.7 };
 export const COUNTER_FACING = Math.PI;
 
-/** Places in front of the counter; index 0 is the customer being served. */
+/** Places in front of the counter; index 0 is the customer being served. The last two open
+ * with the bale-bale bench (SHOP.queueSlots + its queueSlots effect). */
 export const QUEUE_SPOTS: readonly Vec2[] = [
   { x: -32, z: 4.5 },
   { x: -33.4, z: 4.4 },
   { x: -34.7, z: 4.3 },
   { x: -33.9, z: 3.1 },
+  { x: -30.6, z: 4.4 },
+  { x: -29.5, z: 4.3 },
 ];
 
 /** Where delivered boxes are stacked, just east of the warung front. */
@@ -350,6 +353,12 @@ export const CUSTOMER_ORIGINS: readonly Vec2[] = [
   { x: 57, z: -1.5 },
 ];
 
+/** The celengan for Raka's UKT, on the table at home. */
+export const JAR_SPOT: Vec2 = { x: -28.8, z: 16.7 };
+
+/** Haji Rohman's front door, where rent is paid and the kiosk is bought. */
+export const LANDLORD_SPOT: Vec2 = { x: 34, z: 7.2 };
+
 export const INTERACTABLES: readonly InteractableDef[] = [
   { id: 'darmoBed', kind: 'bed', pos: { x: -34.1, z: 20.6 }, radius: 1.5 },
   { id: 'warungCounter', kind: 'counter', pos: { x: -32, z: 6.9 }, radius: 2 },
@@ -366,6 +375,8 @@ export const INTERACTABLES: readonly InteractableDef[] = [
   { id: 'makanWarungNasi', kind: 'meal', pos: { x: -11.5, z: 3.8 }, radius: 1.8 },
   { id: 'baleRonda', kind: 'rest', pos: { x: 6.5, z: 4.3 }, radius: 1.6 },
   { id: 'baleRumah', kind: 'rest', pos: { x: -36.6, z: 13.6 }, radius: 1.6 },
+  { id: 'celengan', kind: 'jar', pos: JAR_SPOT, radius: 1.5 },
+  { id: 'rumahRohman', kind: 'landlord', pos: LANDLORD_SPOT, radius: 2 },
 ];
 
 /** Named spots that residents' daily schedules refer to (plan §7). */

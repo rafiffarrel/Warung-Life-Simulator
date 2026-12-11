@@ -1,15 +1,29 @@
 import { useEffect } from 'react';
 import { useGameStore } from '../../store/gameStore';
 import { useUiStore } from '../../store/uiStore';
+import { storyView } from '../story/storyView';
 
-/** Freezes the clock while the phone, the price list or the day report is open (D-58). */
+/** Whether any menu, report, celebration or story card covers the village. */
+function menuOpen(): boolean {
+  const ui = useUiStore.getState();
+  return (
+    ui.overlay !== 'none' ||
+    ui.report !== null ||
+    ui.levelUp !== null ||
+    storyView(useGameStore.getState().sim) !== null
+  );
+}
+
+/** Freezes the clock while a menu, the day report or a story card is open (D-58). */
 export function usePauseForMenus(): void {
   useEffect(() => {
-    const sync = (overlayOpen: boolean): void =>
-      useGameStore.getState().setPaused('menu', overlayOpen);
-    const open = (s: { overlay: string; report: unknown }): boolean =>
-      s.overlay !== 'none' || s.report !== null;
-    sync(open(useUiStore.getState()));
-    return useUiStore.subscribe((s) => sync(open(s)));
+    const sync = (): void => useGameStore.getState().setPaused('menu', menuOpen());
+    sync();
+    const offUi = useUiStore.subscribe(sync);
+    const offGame = useGameStore.subscribe(sync);
+    return () => {
+      offUi();
+      offGame();
+    };
   }, []);
 }

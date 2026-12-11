@@ -1,24 +1,84 @@
 import type { JSX } from 'react';
 import { t } from '../../i18n';
+import type { GameState } from '../../sim/state';
 import { useGameStore } from '../../store/gameStore';
 import { useUiStore, type PhoneApp } from '../../store/uiStore';
-import { BookIcon, CartIcon, LedgerIcon } from '../components/Icons';
+import {
+  BillIcon,
+  BookIcon,
+  CartIcon,
+  ChatIcon,
+  FlagIcon,
+  HammerIcon,
+  LedgerIcon,
+  MapIcon,
+} from '../components/Icons';
 import { Sheet } from '../components/Sheet';
 import { Belanja } from './Belanja';
 import { BukuKas } from './BukuKas';
 import { BukuUtang } from './BukuUtang';
+import { Misi } from './Misi';
+import { Pesan } from './Pesan';
+import { Peta } from './Peta';
+import { Renovasi } from './Renovasi';
+import { Tagihan } from './Tagihan';
+
+type AppId = Exclude<PhoneApp, 'home'>;
+
+const APPS: readonly { id: AppId; icon: JSX.Element; tint: string }[] = [
+  { id: 'belanja', icon: <CartIcon size={40} />, tint: 'bg-terracotta-light' },
+  { id: 'bukuKas', icon: <BookIcon size={40} />, tint: 'bg-paddy-light' },
+  { id: 'bukuUtang', icon: <LedgerIcon size={40} />, tint: 'bg-cream-dark' },
+  { id: 'renovasi', icon: <HammerIcon size={40} />, tint: 'bg-cream-dark' },
+  { id: 'tagihan', icon: <BillIcon size={40} />, tint: 'bg-terracotta-light' },
+  { id: 'pesan', icon: <ChatIcon size={40} />, tint: 'bg-paddy-light' },
+  { id: 'misi', icon: <FlagIcon size={40} />, tint: 'bg-paddy-light' },
+  { id: 'peta', icon: <MapIcon size={40} />, tint: 'bg-cream-dark' },
+];
+
+/** Messages not opened yet. */
+export function unreadCount(state: GameState): number {
+  return state.story.messages.filter((m) => !m.read).length;
+}
+
+function Badge({ app }: { readonly app: AppId }): JSX.Element | null {
+  const boxes = useGameStore((s) => s.sim.boxes.length);
+  const unread = useGameStore((s) => unreadCount(s.sim));
+  const rentOwed = useGameStore((s) => s.sim.bills.rentOwed > 0);
+  if (app === 'belanja' && boxes > 0) {
+    return (
+      <span
+        className="absolute right-3 top-1 h-4 w-4 rounded-full bg-terracotta"
+        aria-label={t('phone.badgeBoxes')}
+      />
+    );
+  }
+  if (app === 'pesan' && unread > 0) {
+    return (
+      <span
+        className="absolute right-2 top-0 flex h-5 min-w-5 items-center justify-center rounded-full bg-terracotta px-1 text-xs font-bold text-cream"
+        aria-label={t('phone.badgeUnread', { n: unread })}
+      >
+        {unread}
+      </span>
+    );
+  }
+  if (app === 'tagihan' && rentOwed) {
+    return (
+      <span
+        className="absolute right-3 top-1 h-4 w-4 rounded-full bg-terracotta"
+        aria-label={t('tagihan.rent')}
+      />
+    );
+  }
+  return null;
+}
 
 function Home(): JSX.Element {
   const openPhone = useUiStore((s) => s.openPhone);
-  const boxes = useGameStore((s) => s.sim.boxes.length);
-  const apps: readonly { id: Exclude<PhoneApp, 'home'>; icon: JSX.Element; tint: string }[] = [
-    { id: 'belanja', icon: <CartIcon size={40} />, tint: 'bg-terracotta-light' },
-    { id: 'bukuKas', icon: <BookIcon size={40} />, tint: 'bg-paddy-light' },
-    { id: 'bukuUtang', icon: <LedgerIcon size={40} />, tint: 'bg-cream-dark' },
-  ];
   return (
     <div className="grid grid-cols-3 gap-4 p-6">
-      {apps.map((app) => (
+      {APPS.map((app) => (
         <button
           key={app.id}
           type="button"
@@ -31,35 +91,39 @@ function Home(): JSX.Element {
             {app.icon}
           </span>
           <span className="text-sm">{t(`phone.apps.${app.id}`)}</span>
-          {app.id === 'belanja' && boxes > 0 && (
-            <span
-              className="absolute right-3 top-1 h-4 w-4 rounded-full bg-terracotta"
-              aria-label={t('phone.badgeBoxes')}
-            />
-          )}
+          <Badge app={app.id} />
         </button>
       ))}
     </div>
   );
 }
 
-/** Pak Darmo's phone: Belanja, Buku Kas and Buku Utang. The clock waits while it is open. */
+const SCREENS: Readonly<Record<AppId, () => JSX.Element>> = {
+  belanja: Belanja,
+  bukuKas: BukuKas,
+  bukuUtang: BukuUtang,
+  renovasi: Renovasi,
+  tagihan: Tagihan,
+  pesan: Pesan,
+  misi: Misi,
+  peta: Peta,
+};
+
+/** Pak Darmo's phone: shopping, books, renovations, bills, messages, missions and the map. */
 export function Phone(): JSX.Element | null {
   const overlay = useUiStore((s) => s.overlay);
   const app = useUiStore((s) => s.phoneApp);
   const { openPhone, closeOverlay } = useUiStore.getState();
   if (overlay !== 'phone') return null;
   const title = app === 'home' ? t('phone.title') : t(`phone.apps.${app}`);
+  const Screen = app === 'home' ? Home : SCREENS[app];
   return (
     <Sheet
       title={title}
       onClose={closeOverlay}
       onBack={app === 'home' ? undefined : () => openPhone('home')}
     >
-      {app === 'home' && <Home />}
-      {app === 'belanja' && <Belanja />}
-      {app === 'bukuKas' && <BukuKas />}
-      {app === 'bukuUtang' && <BukuUtang />}
+      <Screen />
     </Sheet>
   );
 }

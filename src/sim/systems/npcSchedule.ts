@@ -111,6 +111,7 @@ export function placed(def: NpcDef, clock: ClockState, previous?: NpcState): Npc
     affinity: def.startAffinity,
     talks: 0,
     lastTalkDay: null,
+    lastTalkAt: null,
     lastGiftDay: null,
     lastShopDay: null,
     lastAskDay: null,
@@ -118,6 +119,7 @@ export function placed(def: NpcDef, clock: ClockState, previous?: NpcState): Npc
     lastNode: null,
     shopping: false,
     forgiven: 0,
+    loyal: false,
   };
   return settle(
     {

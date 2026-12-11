@@ -68,6 +68,71 @@ export const WEATHER: WeatherConfig = {
 export const PROGRESSION = {
   /** Warung level at the start of the game; items unlock by level. */
   startLevel: 1,
+  maxLevel: 10,
+  /** Price of the kiosk building at level 10; owning it ends the rent (M5 balance pass, D-104). */
+  kioskPrice: 20_000_000,
+} as const;
+
+export const RENT = {
+  /** Weekly rent to Haji Rohman by warung level (index 0 = level 1); it rises at 3, 5, 7 and 9. */
+  weeklyByLevel: [50_000, 50_000, 75_000, 75_000, 100_000, 100_000, 125_000, 125_000, 150_000, 150_000],
+  /** Rent falls due every this many days, first on this day (day 7 is a Minggu). */
+  everyDays: 7,
+  firstDueDay: 7,
+  /** Reputation lost for each further week the rent stays unpaid after the warning letter. */
+  lateRepPenalty: -2,
+} as const;
+
+export const TUITION = {
+  /** Raka's UKT for semester 1, growing by `growth` each semester, rounded to `rounding`. */
+  base: 1_000_000,
+  growth: 0.075,
+  rounding: 5_000,
+  semesters: 8,
+  /** UKT is due every semester length (28 days), on the last day of the semester. */
+  everyDays: 28,
+  /** Days after the due day before the koperasi steps in (D-23). */
+  graceDays: 3,
+  /** Reminder toasts start this many days before the due day. */
+  remindDays: 3,
+} as const;
+
+export const COOP = {
+  /** Koperasi loan interest per week (D-23), rounded up to `rounding`. */
+  weeklyRate: 0.02,
+  rounding: 100,
+} as const;
+
+export const JAR = {
+  /** Amounts offered by the celengan buttons. */
+  steps: [50_000, 100_000],
+} as const;
+
+export const QRIS = {
+  /** Share of cash customers who pay by QRIS once the stand is installed. */
+  share: 0.35,
+  /** Merchant discount rate on QRIS payments (brief §5.4). */
+  mdr: 0.003,
+} as const;
+
+export const DIGITAL = {
+  /** The digital deposit is topped up from savings in steps of this much. */
+  topUpStep: 50_000,
+  /** Share of patience a wrong number costs. */
+  wrongNumberPatience: 0.15,
+  /** Digits in a phone number (starting 08) and in an electricity meter number. */
+  phoneDigits: 12,
+  meterDigits: 11,
+} as const;
+
+export const DAILIES = {
+  /** Daily tasks drawn each morning. */
+  count: 3,
+} as const;
+
+export const STORY = {
+  /** Days into each semester when Raka's two messages arrive. */
+  messageDays: [6, 17],
 } as const;
 
 export const ECONOMY = {
@@ -129,7 +194,11 @@ export const CUSTOMERS = {
   /** Arrival multiplier = repBase + repSpan × reputation / 100 (0.5× at 0, 1.8× at 100). */
   repBase: 0.5,
   repSpan: 1.3,
+  /** A bigger warung draws more people: arrivals grow this much per level above 1. */
+  levelArrival: 0.15,
   weatherMult: { cerah: 1, berawan: 0.95, hujan: 0.75, hujanDeras: 0.5 },
+  /** Hours [from, to) that count as evening for the lampu terang bonus. */
+  eveningHours: [17, 22],
   /** Walking speed in metres per real second. */
   walkSpeed: 2.2,
   /** Patience in real seconds at reputation 50, plus this much per reputation point above 50. */
@@ -139,6 +208,8 @@ export const CUSTOMERS = {
   unattendedDrain: 0.5,
   /** Relative odds of 1, 2 or 3 different items in an order. */
   lineCountWeights: [5, 3, 2],
+  /** Chance per level above 1 that a customer picks up one more item (a fuller warung tempts). */
+  levelExtraLine: 0.08,
   /** Relative odds of buying 1, 2 or 3 of an item. */
   qtyWeights: [55, 30, 15],
   /** Chance to pick another item of the same category when one is sold out. */
@@ -240,6 +311,8 @@ export const SOCIAL = {
   refuseCredit: -5,
   /** Chance a named resident is the next customer instead of a generic villager. */
   namedShare: 0.4,
+  /** A loyal regular (after their side-story) is this much likelier to be picked. */
+  loyalWeight: 2,
   /** Regulars with at least this affinity sometimes just ask for "yang biasa". */
   vagueMinAffinity: 45,
   vagueChance: 0.35,

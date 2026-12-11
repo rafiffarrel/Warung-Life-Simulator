@@ -5,7 +5,7 @@ import { CUSTOMER_ORIGINS, QUEUE_SPOTS } from '../../../content/village';
 import { createRng, poisson } from '../../rng';
 import { NAV_GRID } from '../../spatial/navGrid';
 import { lineOfSight } from '../../spatial/pathfinding';
-import type { GameState } from '../../state';
+import { createInitialState, type GameState } from '../../state';
 import {
   atCounter,
   bareState,
@@ -118,7 +118,7 @@ describe('arrivals', () => {
 
   it('want 1–3 different stockable items, more of what suits the hour', () => {
     const rng = createRng(9);
-    const items = stockableItems();
+    const items = stockableItems(createInitialState(1));
     for (let i = 0; i < 200; i += 1) {
       const wants = sampleWants(rng, 7, items);
       expect(wants.length).toBeGreaterThanOrEqual(1);
@@ -193,11 +193,11 @@ describe('arrivals', () => {
     const def = NPCS.buEuis;
     const favourites = new Set(def.prefs.map((p) => p.itemId));
     for (let i = 0; i < 50; i += 1) {
-      for (const w of sampleResidentWants(rng, def, 7, stockableItems())) {
+      for (const w of sampleResidentWants(rng, def, 7, stockableItems(createInitialState(1)))) {
         expect(favourites.has(w.itemId)).toBe(true);
       }
     }
-    const others = stockableItems().filter((item) => !favourites.has(item.id));
+    const others = stockableItems(createInitialState(1)).filter((item) => !favourites.has(item.id));
     for (const w of sampleResidentWants(rng, def, 7, others)) {
       expect(favourites.has(w.itemId)).toBe(false);
     }
@@ -233,7 +233,15 @@ describe('resolveOrder (D-10)', () => {
     let dropped = 0;
     let refused = 0;
     for (let i = 0; i < 400; i += 1) {
-      const r = resolveOrder(rng, [{ itemId: 'mi_instan_goreng', qty: 1 }], shelf, prices, 100);
+      const r = resolveOrder(
+        rng,
+        [{ itemId: 'mi_instan_goreng', qty: 1 }],
+        shelf,
+        prices,
+        100,
+        undefined,
+        stockableItems(createInitialState(1)),
+      );
       if (r.order[0]?.itemId === 'mi_instan_kuah') substituted += 1;
       dropped += r.stockouts;
       refused += r.priceRejected;

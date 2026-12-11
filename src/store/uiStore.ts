@@ -2,10 +2,26 @@ import { create } from 'zustand';
 import type { NpcId } from '../content/npcs';
 import type { TextKey } from '../i18n';
 import type { DayEndCause } from '../sim/events';
-import type { DayReport } from '../sim/state';
+import type { DayReport, Vec2 } from '../sim/state';
 
-export type PhoneApp = 'home' | 'belanja' | 'bukuKas' | 'bukuUtang';
-export type Overlay = 'none' | 'phone' | 'prices' | 'talk' | 'food';
+export type PhoneApp =
+  | 'home'
+  | 'belanja'
+  | 'bukuKas'
+  | 'bukuUtang'
+  | 'renovasi'
+  | 'tagihan'
+  | 'pesan'
+  | 'misi'
+  | 'peta';
+/** Sheets opened from the world or the HUD rather than the phone. */
+export type SheetId = 'jar' | 'landlord' | 'level';
+export type Overlay = 'none' | 'phone' | 'prices' | 'talk' | 'food' | SheetId;
+
+/** What the map marks and draws a path to: a resident (who moves) or a fixed spot. */
+export type MapTarget =
+  | { readonly kind: 'npc'; readonly npcId: NpcId }
+  | { readonly kind: 'place'; readonly pos: Vec2; readonly label: TextKey };
 
 export interface ShownReport {
   readonly report: DayReport;
@@ -37,16 +53,23 @@ export interface UiStore {
   readonly talk: TalkView | null;
   /** End-of-day report waiting to be read. */
   readonly report: ShownReport | null;
+  /** The level just reached, while its celebration is on screen. */
+  readonly levelUp: number | null;
+  /** Marked on the Peta app, chosen from a mission. */
+  readonly tracking: MapTarget | null;
   readonly setFocus: (focus: string | null) => void;
   readonly toggleDebug: () => void;
   readonly openPhone: (app?: PhoneApp) => void;
   readonly openPrices: () => void;
   readonly openFood: () => void;
+  readonly openSheet: (sheet: SheetId) => void;
   readonly openTalk: (npcId: NpcId, nodeId: string, line: TextKey) => void;
   readonly addTalkLine: (line: TalkLine) => void;
   readonly setGiving: (giving: boolean) => void;
   readonly closeOverlay: () => void;
   readonly showReport: (report: ShownReport | null) => void;
+  readonly showLevelUp: (level: number | null) => void;
+  readonly track: (target: MapTarget | null) => void;
 }
 
 /** The developer overlay is available in dev builds, or in production with `?debug` in the URL. */
@@ -67,11 +90,14 @@ export const useUiStore = create<UiStore>()((set) => ({
   phoneApp: 'home',
   talk: null,
   report: null,
+  levelUp: null,
+  tracking: null,
   setFocus: (focus) => set((s) => (s.focus === focus ? s : { focus })),
   toggleDebug: () => set((s) => ({ debug: !s.debug })),
   openPhone: (app = 'home') => set({ overlay: 'phone', phoneApp: app, talk: null }),
   openPrices: () => set({ overlay: 'prices', talk: null }),
   openFood: () => set({ overlay: 'food', talk: null }),
+  openSheet: (sheet) => set({ overlay: sheet, talk: null }),
   openTalk: (npcId, nodeId, line) =>
     set({
       overlay: 'talk',
@@ -82,4 +108,6 @@ export const useUiStore = create<UiStore>()((set) => ({
   setGiving: (giving) => set((s) => (s.talk ? { talk: { ...s.talk, giving } } : s)),
   closeOverlay: () => set({ overlay: 'none', talk: null }),
   showReport: (report) => set({ report }),
+  showLevelUp: (levelUp) => set({ levelUp }),
+  track: (tracking) => set({ tracking }),
 }));

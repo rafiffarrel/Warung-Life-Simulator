@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+import { UPGRADE_LIST } from '../upgrades';
 import { NAV, PLAYER, SHOP, WORLD } from '../../config/game';
 import { COLLIDERS } from '../../sim/spatial/colliders';
 import { NAV_GRID } from '../../sim/spatial/navGrid';
@@ -144,7 +145,11 @@ describe('shop spots', () => {
     for (const spot of [...QUEUE_SPOTS, BOX_SPOT, ...CUSTOMER_ORIGINS]) {
       expect(walkable(spot), `${spot.x},${spot.z}`).toBe(true);
     }
-    expect(QUEUE_SPOTS).toHaveLength(SHOP.queueSlots);
+    const extra = UPGRADE_LIST.flatMap((u) => u.effects).reduce(
+      (sum, e) => sum + (e.kind === 'queueSlots' ? e.value : 0),
+      0,
+    );
+    expect(QUEUE_SPOTS).toHaveLength(SHOP.queueSlots + extra);
   });
 
   it('lets the courier ride the main road', () => {

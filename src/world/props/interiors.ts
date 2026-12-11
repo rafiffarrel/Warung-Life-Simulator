@@ -9,7 +9,7 @@ import {
   type Side,
 } from '../../content/village';
 import { wallRects } from '../../sim/spatial/colliders';
-import { Parts } from '../geo';
+import { Parts, type V3 } from '../geo';
 import { FLOOR_TOP } from '../ground';
 import { boxOf, windowOn } from './buildings';
 
@@ -84,6 +84,44 @@ function addFurniture(parts: Parts, f: FurnitureDef): void {
 
 const SIDES: readonly Side[] = ['n', 'e', 'w'];
 
+/** The warung's single sloped roof: low over the awning at the front, high at the back wall. */
+export interface RoofFrame {
+  readonly cx: number;
+  readonly width: number;
+  /** z of the low front edge and the high back edge. */
+  readonly front: number;
+  readonly back: number;
+  /** Height of the front edge; the back edge is `drop` higher. */
+  readonly frontY: number;
+  readonly drop: number;
+  /** Rotation about x that tilts a flat box onto the slope. */
+  readonly tilt: number;
+  /** Length along the slope. */
+  readonly span: number;
+}
+
+export function warungRoofFrame(def: BuildingDef): RoofFrame {
+  const { rect: r, wallHeight } = def;
+  const front = (WARUNG_AWNING_POSTS[0]?.z ?? r.minZ) - 0.3;
+  const back = r.maxZ + 0.4;
+  const drop = 0.5;
+  return {
+    cx: (r.minX + r.maxX) / 2,
+    width: r.maxX - r.minX + 0.8,
+    front,
+    back,
+    frontY: wallHeight + 0.05,
+    drop,
+    tilt: -Math.atan2(drop, back - front),
+    span: Math.hypot(back - front, drop),
+  };
+}
+
+/** A point on the roof slope, `s` from the front edge (0) to the back edge (1), `lift` above it. */
+export function onRoof(frame: RoofFrame, x: number, s: number, lift = 0): V3 {
+  return [x, frame.frontY + s * frame.drop + lift, frame.front + s * (frame.back - frame.front)];
+}
+
 /** Builds the four cut-away parts of an enterable building and its furniture. */
 export function buildInterior(def: BuildingDef): InteriorGeometry {
   const { rect: r, palette, wallHeight } = def;
@@ -111,20 +149,11 @@ export function buildInterior(def: BuildingDef): InteriorGeometry {
   const roof = new Parts();
   if (isWarung) {
     // Sloped tarp roof running from the back wall over an awning above the customers.
-    const front = (WARUNG_AWNING_POSTS[0]?.z ?? r.minZ) - 0.3;
-    const back = r.maxZ + 0.4;
-    const length = back - front;
-    const drop = 0.5;
-    const slope = Math.atan2(drop, length);
-    const middleY = wallHeight + 0.05 + drop / 2;
-    roof.box(
-      [w + 0.8, 0.1, Math.hypot(length, drop)],
-      palette.roof,
-      [cx, middleY, (front + back) / 2],
-      {
-        rot: [-slope, 0, 0],
-      },
-    );
+    const frame = warungRoofFrame(def);
+    roof.box([frame.width, 0.1, frame.span], palette.roof, onRoof(frame, frame.cx, 0.5), {
+      rot: [frame.tilt, 0, 0],
+    });
+    const front = frame.front;
     for (const post of WARUNG_AWNING_POSTS) {
       base.cylinder(0.08, 0.08, wallHeight, 6, WOOD, [post.x, wallHeight / 2, post.z]);
     }

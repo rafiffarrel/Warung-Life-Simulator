@@ -7,6 +7,7 @@ import { pay } from '../money';
 import type { GameState, Needs } from '../state';
 import { SECONDS_PER_HOUR, SECONDS_PER_MINUTE, secondsIntoDay } from '../time';
 import { takeUnits, unitsOf } from './inventory';
+import { computeModifiers } from './modifiers';
 import { addToday } from './stats';
 
 const clampNeed = (n: number): number => Math.min(100, Math.max(0, n));
@@ -24,10 +25,14 @@ export const isLow = (needs: Needs, id: NeedId): boolean => needs[id] < NEEDS.lo
 /** Any need below the low mark: Pak Darmo walks slower and his hands wobble. */
 export const anyLow = (needs: Needs): boolean => NEED_IDS.some((id) => isLow(needs, id));
 
-/** Decay per game hour right now: faster at the counter, Energi faster still on an empty stomach. */
+/**
+ * Decay per game hour right now: faster at the counter (less with a kipas),
+ * Energi faster still on an empty stomach.
+ */
 export function decayRates(state: GameState): Needs {
   const { needs, activity } = state.player;
-  const work = activity === 'counter' ? NEEDS.counterMult : 1;
+  const work =
+    activity === 'counter' ? NEEDS.counterMult * computeModifiers(state).counterDecayMult : 1;
   const empty = needs.lapar <= 0 || needs.haus <= 0 ? NEEDS.emptyMult : 1;
   const resting = activity === 'resting';
   return {

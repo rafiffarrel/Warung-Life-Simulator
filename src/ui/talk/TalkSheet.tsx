@@ -1,17 +1,20 @@
 import type { JSX } from 'react';
 import { dialogueNode } from '../../content/dialogue';
 import { ITEM_LIST } from '../../content/items';
+import { MISSIONS, type MissionId } from '../../content/missions';
 import { NPCS, type NpcId } from '../../content/npcs';
 import { t } from '../../i18n';
 import type { Action, CollectTone } from '../../sim/actions';
 import type { GameState } from '../../sim/state';
 import { owedBy } from '../../sim/systems/debt';
+import { currentStep } from '../../sim/systems/missions';
 import { spareUnits } from '../../sim/systems/needs';
 import { useGameStore } from '../../store/gameStore';
 import { useUiStore, type TalkView } from '../../store/uiStore';
 import { ItemIcon } from '../components/ItemIcon';
 import { Sheet } from '../components/Sheet';
-import { formatRupiah, npcName } from '../format';
+import { formatRupiah, itemName, missionTitle, npcName } from '../format';
+import { taskLabel } from '../progress/taskText';
 
 const send = (action: Action): void => useGameStore.getState().dispatch(action);
 
@@ -102,6 +105,56 @@ function Lines({ talk }: { readonly talk: TalkView }): JSX.Element {
   );
 }
 
+/** Side-stories this resident gave, or whose current step is about them. */
+export function missionsFor(sim: GameState, npcId: NpcId): MissionId[] {
+  return (Object.keys(sim.missions.active) as MissionId[]).filter((id) => {
+    const step = currentStep(sim, id);
+    const about = step !== null && 'npcId' in step && step.npcId === npcId;
+    return MISSIONS[id].kind === 'side' && (MISSIONS[id].giver === npcId || about);
+  });
+}
+
+function MissionCard({
+  sim,
+  npcId,
+  id,
+}: {
+  readonly sim: GameState;
+  readonly npcId: NpcId;
+  readonly id: MissionId;
+}): JSX.Element | null {
+  const step = currentStep(sim, id);
+  if (!step) return null;
+  const handOver = step.kind === 'deliver' && step.npcId === npcId ? step : null;
+  const spare = handOver ? spareUnits(sim, handOver.itemId) : 0;
+  return (
+    <div className="space-y-1.5 rounded-xl border-2 border-sun bg-white p-2">
+      <p className="text-xs font-extrabold text-terracotta-dark">
+        {t('talk.mission', { title: missionTitle(id) })}
+      </p>
+      <p className="text-sm font-bold">{taskLabel(step)}</p>
+      {handOver && (
+        <>
+          <button
+            type="button"
+            disabled={spare < handOver.qty}
+            onClick={() => send({ type: 'mission/deliver', missionId: id })}
+            className="flex min-h-11 w-full items-center justify-center gap-2 rounded-xl bg-terracotta px-3 text-sm font-extrabold text-cream disabled:bg-cream-dark disabled:text-ink-soft"
+          >
+            <ItemIcon itemId={handOver.itemId} size={24} />
+            {t('misi.deliver', { qty: handOver.qty, item: itemName(handOver.itemId) })}
+          </button>
+          <p className="text-xs text-ink-soft">
+            {spare < handOver.qty
+              ? t('toast.mission.short', { qty: handOver.qty, item: itemName(handOver.itemId) })
+              : t('misi.deliverHint')}
+          </p>
+        </>
+      )}
+    </div>
+  );
+}
+
 function Actions({ sim, talk }: { readonly sim: GameState; readonly talk: TalkView }): JSX.Element {
   const { addTalkLine, setGiving, closeOverlay } = useUiStore.getState();
   const npc = sim.npcs[talk.npcId];
@@ -119,6 +172,9 @@ function Actions({ sim, talk }: { readonly sim: GameState; readonly talk: TalkVi
   };
   return (
     <div className="space-y-2">
+      {missionsFor(sim, talk.npcId).map((id) => (
+        <MissionCard key={id} sim={sim} npcId={talk.npcId} id={id} />
+      ))}
       {asking.map((choice, i) => (
         <button
           key={choice.text}

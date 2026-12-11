@@ -1,4 +1,4 @@
-import { DELIVERY, ECONOMY, PROGRESSION } from '../../config/game';
+import { DELIVERY, ECONOMY } from '../../config/game';
 import { CATEGORIES, ITEM_LIST, ITEMS, type ItemDef, type ItemId } from '../../content/items';
 import { refuse, toast, type SimResult } from '../events';
 import { pay, roundTo, type Rupiah } from '../money';
@@ -14,22 +14,30 @@ import type {
 } from '../state';
 import { SECONDS_PER_DAY, SECONDS_PER_HOUR, SECONDS_PER_MINUTE } from '../time';
 
-/** Warung level; fixed until levels arrive in M5. */
-export function currentLevel(): number {
-  return PROGRESSION.startLevel;
-}
-
 /**
- * Items the player can stock and customers can ask for: unlocked by level,
- * shelved goods only. Seasonal goods, LPG and digital products need systems
- * that come in later milestones.
+ * Shelf goods the warung may stock: unlocked by level or by a mission, and
+ * with the upgrade they need (cold goods need the kulkas). Seasonal goods
+ * wait for the calendar events of M6; digital goods have no shelf.
  */
-export function isStockable(item: ItemDef, level: number): boolean {
-  return item.unlockLevel <= level && item.season === undefined && item.category !== 'digital';
+export function isStockable(item: ItemDef, state: GameState): boolean {
+  const { level, upgrades } = state.progression;
+  const unlocked = item.unlockLevel <= level || state.shop.unlocked.includes(item.id);
+  const equipped = item.needsUpgrade === undefined || upgrades.includes(item.needsUpgrade);
+  return unlocked && equipped && item.season === undefined && item.category !== 'digital';
 }
 
-export function stockableItems(level: number = currentLevel()): readonly ItemDef[] {
-  return ITEM_LIST.filter((item) => isStockable(item, level));
+export function stockableItems(state: GameState): readonly ItemDef[] {
+  return ITEM_LIST.filter((item) => isStockable(item, state));
+}
+
+/** Pulsa, data and token: sold from the digital deposit once the level allows (D-22). */
+export function isDigitalSellable(item: ItemDef, state: GameState): boolean {
+  return item.category === 'digital' && item.unlockLevel <= state.progression.level;
+}
+
+/** Everything a customer may ask for: shelf goods plus unlocked digital goods. */
+export function sellableItems(state: GameState): readonly ItemDef[] {
+  return ITEM_LIST.filter((item) => isStockable(item, state) || isDigitalSellable(item, state));
 }
 
 /** Supplier price for one pack this week. */
@@ -84,8 +92,8 @@ export interface OrderQuote {
   readonly problem: OrderProblem | null;
 }
 
-export function deliveryFee(method: DeliveryMethod, goods: Rupiah): Rupiah {
-  if (method === 'ojek') return DELIVERY.ojekFee;
+export function deliveryFee(method: DeliveryMethod, goods: Rupiah, ojekHalf = false): Rupiah {
+  if (method === 'ojek') return ojekHalf ? DELIVERY.ojekFee / 2 : DELIVERY.ojekFee;
   return goods >= DELIVERY.kurirFreeFrom ? 0 : DELIVERY.kurirFee;
 }
 
@@ -105,15 +113,14 @@ export function quoteOrder(
   const clean = normal ?? [];
   const lineCosts = clean.map((l) => packPrice(state.market, l.itemId) * l.qty);
   const goods = lineCosts.reduce((sum, c) => sum + c, 0);
-  const fee = deliveryFee(method, goods);
+  const fee = deliveryFee(method, goods, state.progression.perks.includes('ojekHalfFee'));
   const total = goods + fee;
   const packs = clean.reduce((sum, l) => sum + l.qty, 0);
-  const level = currentLevel();
   const problem: OrderProblem | null = !normal
     ? 'invalid'
     : clean.length === 0
       ? 'empty'
-      : clean.some((l) => !isStockable(ITEMS[l.itemId], level))
+      : clean.some((l) => !isStockable(ITEMS[l.itemId], state))
         ? 'locked'
         : method === 'ojek' && packs > DELIVERY.ojekMaxPacks
           ? 'ojekLimit'

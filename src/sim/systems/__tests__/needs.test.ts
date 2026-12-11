@@ -158,10 +158,8 @@ describe('a plate of nasi next door', () => {
   });
 
   it('needs money', () => {
-    const broke = {
-      ...atTime(bareState(), 12),
-      wallet: { savings: 0, drawer: emptyDenoms(), exchangeUsedDay: null },
-    };
+    const noon = atTime(bareState(), 12);
+    const broke = { ...noon, wallet: { ...noon.wallet, savings: 0, drawer: emptyDenoms() } };
     expect(buyMeal(broke).events[0]).toMatchObject({ key: 'toast.meal.broke' });
   });
 });

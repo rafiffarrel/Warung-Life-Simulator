@@ -3,7 +3,10 @@
  * other languages can be added as files that satisfy the same `Dict` shape.
  */
 import { categories, items } from './id/items';
+import { misi, missions, peta } from './id/missions';
 import { dialogue, npcs } from './id/npcs';
+import { celengan, landlord, level, renovasi, tagihan, tasks, upgrades } from './id/progress';
+import { story } from './id/story';
 
 export const id = {
   hud: {
@@ -59,6 +62,17 @@ export const id = {
   categories,
   npcs,
   dialogue,
+  story,
+  level,
+  tasks,
+  upgrades,
+  renovasi,
+  tagihan,
+  celengan,
+  landlord,
+  missions,
+  misi,
+  peta,
   action: {
     bed: 'Tidur',
     counter: 'Jaga Warung',
@@ -67,6 +81,8 @@ export const id = {
     meal: 'Makan Nasi',
     rest: 'Rebahan',
     broom: 'Menyapu',
+    jar: 'Celengan',
+    landlord: 'Haji Rohman',
     talk: 'Ngobrol',
     pet: 'Elus Belang',
   },
@@ -89,7 +105,13 @@ export const id = {
       belanja: 'Belanja',
       bukuKas: 'Buku Kas',
       bukuUtang: 'Buku Utang',
+      renovasi: 'Renovasi',
+      tagihan: 'Tagihan',
+      pesan: 'Pesan',
+      misi: 'Misi',
+      peta: 'Peta',
     },
+    badgeUnread: '{n} belum dibaca',
     badgeBoxes: 'Ada kiriman di depan warung',
   },
   belanja: {
@@ -130,6 +152,14 @@ export const id = {
       kurir: 'Kurir · tiba jam {time}',
     },
     boxesWaiting: '{n} kardus menunggu dibongkar di depan warung.',
+    digital: {
+      title: 'Deposit pulsa & token',
+      balance: 'Saldo deposit: {amount}',
+      hint: 'Pulsa, paket data dan token listrik dikirim dari deposit ini.',
+      topUp: 'Isi {amount}',
+      locked: 'Jualan pulsa terbuka di Level {level}.',
+    },
+    needsUpgrade: 'Butuh {upgrade}',
   },
   bukuKas: {
     title: 'Buku Kas',
@@ -141,7 +171,7 @@ export const id = {
     },
     revenue: 'Penjualan',
     cogs: 'Modal barang',
-    fees: 'Ongkir',
+    fees: 'Ongkir & potongan QRIS',
     spoiled: 'Barang basi',
     changeLost: 'Kembalian lebih',
     ownUse: 'Dipakai sendiri',
@@ -149,6 +179,11 @@ export const id = {
     creditSales: 'Penjualan dicatat utang',
     debtCollected: 'Utang dibayar',
     personal: 'Belanja pribadi',
+    rent: 'Sewa warung',
+    tuition: 'UKT Raka',
+    jarIn: 'Masuk celengan',
+    investment: 'Renovasi',
+    rewards: 'Hadiah misi',
     profit: 'Laba',
     restock: 'Belanja stok',
     served: 'Pembeli dilayani',
@@ -205,6 +240,21 @@ export const id = {
     onCredit: 'Dicatat di Buku Utang',
     dusty: 'Rak berdebu: bintang berkurang',
     shaky: 'Tangan gemetar, Pak lapar dan lelah',
+    qris: 'Bayar pakai QRIS',
+    qrisScan: 'Pembeli memindai QRIS…',
+    qrisPaid: 'Pembayaran masuk!',
+    qrisNote: 'Masuk ke uang simpanan, potongan 0,3%.',
+    digital: {
+      title: 'Kirim {item}',
+      phone: 'Nomor HP pembeli',
+      meter: 'Nomor meter listrik',
+      typed: 'Nomor yang diketik',
+      key: 'Angka {n}',
+      backspace: 'Hapus satu angka',
+      send: 'Kirim',
+      sent: 'Terkirim ✓',
+      balance: 'Deposit {amount}',
+    },
   },
   food: {
     title: 'Makan dan Minum',
@@ -229,6 +279,7 @@ export const id = {
     collectGently: 'Tagih halus',
     collectFirmly: 'Tagih tegas',
     askedToday: 'Sudah ditagih hari ini.',
+    mission: 'Misi: {title}',
     bye: 'Sudah dulu',
   },
   rest: {
@@ -295,6 +346,7 @@ export const id = {
     position: 'Posisi',
   },
   toast: {
+    broke: 'Uangnya belum cukup, Pak.',
     sleepTooEarly: 'Belum ngantuk, Pak. Tidurnya nanti malam saja, ya.',
     dozedOff: 'Pak Darmo ketiduran di luar… Besok jangan begadang, ya.',
     shopOpened: 'Warung buka! Bismillah, semoga laris.',
@@ -381,6 +433,74 @@ export const id = {
       already: 'Uangnya sudah pas, Pak.',
       yes: '“Oh, ada uang pas, Pak.”',
       no: '“Waduh, nggak ada uang kecil, Pak.”',
+    },
+    digital: {
+      useKeypad: 'Pulsa dan token dikirim lewat keypad, Pak.',
+      noBalance: 'Saldo deposit kurang. Isi dulu di aplikasi Belanja.',
+      wrong: 'Nomornya salah! Pembeli jadi gelisah.',
+      sent: '{item} terkirim.',
+      topUp: 'Deposit pulsa bertambah {amount}.',
+      locked: 'Jualan pulsa belum terbuka.',
+    },
+    qris: {
+      noChange: 'Bayarnya pakai QRIS, nggak perlu kembalian.',
+    },
+    level: {
+      ready: 'Semua tugas beres! Ketuk tanda level untuk naik level.',
+      notReady: 'Tugas level belum beres semua.',
+    },
+    upgrade: {
+      bought: '{upgrade} terpasang! Warung makin keren.',
+      owned: 'Sudah terpasang.',
+      locked: 'Renovasi ini terbuka di Level {level}.',
+    },
+    kiosk: {
+      bought: 'Kios resmi milik sendiri! Tidak perlu bayar sewa lagi.',
+      far: 'Belinya langsung di rumah Haji Rohman.',
+      locked: 'Haji Rohman baru mau menjual kalau warung sudah Level 10.',
+      rentFirst: 'Lunasi dulu sewanya, Pak.',
+    },
+    rent: {
+      due: 'Waktunya bayar sewa {amount} ke Haji Rohman.',
+      paid: 'Sewa {amount} lunas. “Hatur nuhun,” kata Haji Rohman.',
+      none: 'Tidak ada sewa yang perlu dibayar.',
+      far: 'Bayar sewanya di rumah Haji Rohman, atau pasang QRIS dulu.',
+      letter: 'Ada surat dari Haji Rohman soal sewa yang telat.',
+      late: 'Sewa telat lagi… Orang kampung mulai membicarakannya.',
+    },
+    tuition: {
+      remind: 'UKT Raka {amount} jatuh tempo {days} hari lagi.',
+      overdue: 'UKT Raka telat! Koperasi akan menalangi dalam {days} hari.',
+      paid: 'UKT semester {semester} ({amount}) terkirim. Alhamdulillah!',
+      notYet: 'UKT semester berikutnya belum bisa dibayar.',
+      broke: 'Uangnya belum cukup buat UKT {amount}.',
+      autoPaid: 'UKT telat, jadi diambil otomatis dari celengan dan tabungan.',
+    },
+    coop: {
+      covered: 'Koperasi menalangi UKT. Pinjaman {amount} harus dicicil.',
+      interest: 'Bunga koperasi {amount} ditambahkan ke pinjaman.',
+      repaid: 'Cicilan koperasi {amount} dibayar.',
+      cleared: 'Pinjaman koperasi lunas! Lega rasanya.',
+      none: 'Tidak ada pinjaman koperasi.',
+    },
+    jar: {
+      in: '{amount} masuk celengan UKT.',
+      out: '{amount} diambil dari celengan.',
+      empty: 'Celengannya kosong.',
+      notHome: 'Celengannya ada di rumah, Pak.',
+    },
+    mission: {
+      new: 'Misi baru: {title}',
+      done: 'Misi selesai: {title}!',
+      delivered: '{name} menerima barangnya dan membayar {amount}.',
+      far: 'Dekati {name} dulu.',
+      short: 'Butuh {qty} {item} di rak.',
+    },
+    daily: {
+      done: 'Tugas harian beres: {title}',
+    },
+    message: {
+      new: 'Ada pesan baru dari Raka.',
     },
     change: {
       short: 'Kembaliannya kurang! Pembeli kecewa.',

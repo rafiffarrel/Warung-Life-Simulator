@@ -1,4 +1,5 @@
 import type { NpcId } from '../content/npcs';
+import type { UpgradeId } from '../content/upgrades';
 import type { TextKey, TextVars } from '../i18n';
 import type { Rupiah } from './money';
 import type { DayIndex, DayReport, EntityId, GameState, Weather } from './state';
@@ -41,7 +42,12 @@ export type SimEvent =
   /** A chat started: the UI opens the dialogue sheet on this node. */
   | { readonly type: 'dialogue'; readonly npcId: NpcId; readonly nodeId: string }
   /** A resident's reply inside an open chat. */
-  | { readonly type: 'npc/said'; readonly npcId: NpcId; readonly key: TextKey };
+  | { readonly type: 'npc/said'; readonly npcId: NpcId; readonly key: TextKey }
+  /** The warung moved up a level: time to celebrate. */
+  | { readonly type: 'level/up'; readonly level: number }
+  | { readonly type: 'upgrade/bought'; readonly upgradeId: UpgradeId }
+  /** Every semester paid and the kiosk owned. */
+  | { readonly type: 'game/won' };
 
 export interface SimResult {
   readonly state: GameState;

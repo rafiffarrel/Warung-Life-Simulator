@@ -19,12 +19,21 @@ export function isAvailable(def: InteractableDef, state: GameState): boolean {
     case 'bed':
     case 'exchange':
     case 'broom':
+    case 'jar':
+    case 'landlord':
       return true;
   }
 }
 
-/** The sim action an interaction triggers. */
-export function actionFor(def: InteractableDef): Action {
+/** Places that open a sheet instead of acting straight away. */
+export type PlaceSheet = 'jar' | 'landlord';
+
+export function sheetFor(def: InteractableDef): PlaceSheet | null {
+  return def.kind === 'jar' || def.kind === 'landlord' ? def.kind : null;
+}
+
+/** The sim action an interaction triggers, or null when it opens a sheet. */
+export function actionFor(def: InteractableDef): Action | null {
   switch (def.kind) {
     case 'bed':
       return { type: 'player/sleep' };
@@ -40,6 +49,9 @@ export function actionFor(def: InteractableDef): Action {
       return { type: 'player/rest' };
     case 'broom':
       return { type: 'shop/sweep' };
+    case 'jar':
+    case 'landlord':
+      return null;
   }
 }
 
@@ -52,6 +64,8 @@ export const INTERACTION_LABEL: Readonly<Record<InteractableKind, TextKey>> = {
   meal: 'action.meal',
   rest: 'action.rest',
   broom: 'action.broom',
+  jar: 'action.jar',
+  landlord: 'action.landlord',
 };
 
 export function interactableById(id: string): InteractableDef | null {
@@ -95,7 +109,7 @@ export function targetAvailable(target: Target, state: GameState): boolean {
   }
 }
 
-export function targetAction(target: Target): Action {
+export function targetAction(target: Target): Action | null {
   switch (target.type) {
     case 'place':
       return actionFor(target.def);

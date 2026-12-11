@@ -1,7 +1,14 @@
 import { STATS } from '../../config/game';
 import { ITEM_LIST, type ItemId } from '../../content/items';
 import type { Rupiah } from '../money';
-import type { CustomerLogEntry, DayReport, DayStats, GameState, StatsState } from '../state';
+import type {
+  CustomerLogEntry,
+  DayReport,
+  DayStats,
+  GameState,
+  StatsState,
+  Totals,
+} from '../state';
 
 export type DayCounter = Exclude<keyof DayStats, 'repStart'>;
 
@@ -48,7 +55,7 @@ export function changeReputation(state: GameState, delta: number): GameState {
  * cost, delivery, spoilage, lost change, his own use and debts let go.
  * Personal spending is his, not the warung's, and is shown on its own.
  */
-export function profitOf(stats: DayStats): Rupiah {
+export function profitOf(stats: Totals): Rupiah {
   return (
     stats.revenue -
     stats.cogs -
@@ -84,6 +91,13 @@ export function buildReport(state: GameState): DayReport {
     profit: profitOf(today),
     bestSeller: bestSellerOf(state.stats.todayItems),
   };
+}
+
+/** Adds a finished day's counters to the running totals. */
+export function addTotals(lifetime: Totals, day: DayStats): Totals {
+  const out: Record<DayCounter, number> = { ...lifetime };
+  for (const key of Object.keys(out) as DayCounter[]) out[key] = lifetime[key] + day[key];
+  return out;
 }
 
 /** Average star rating of a day, or null before anyone was served. */

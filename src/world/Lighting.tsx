@@ -12,6 +12,8 @@ import { playerView } from './playerView';
 const SUN_DISTANCE = 60;
 const LAMP_GLOW_OPACITY = 0.22;
 const LAMP_EMISSIVE = 1.4;
+/** The Lampu Terang renovation makes the warung bulb this much brighter. */
+const BRIGHT_LAMP = 1.8;
 
 /** Sky, fog, sun/moon, ambient light, lamps and the warung bulb, all following the clock and weather. */
 export function Lighting(): JSX.Element {
@@ -23,7 +25,7 @@ export function Lighting(): JSX.Element {
   const look = useRef<WeatherLook>(WEATHER_LOOK[useGameStore.getState().sim.world.weather.current]);
 
   useFrame((_, delta) => {
-    const { clock, world } = useGameStore.getState().sim;
+    const { clock, world, progression } = useGameStore.getState().sim;
     const rate = 1 - Math.exp(-LIGHTING.weatherRate * Math.min(delta, 0.1));
     look.current = blendLook(look.current, WEATHER_LOOK[world.weather.current], rate);
     const light = lightingAt((secondsIntoDay(clock) / SECONDS_PER_MINUTE) % 1440, look.current);
@@ -57,7 +59,10 @@ export function Lighting(): JSX.Element {
     lamp.emissiveIntensity = light.lamps * LAMP_EMISSIVE;
     glow.opacity = light.lamps * LAMP_GLOW_OPACITY;
     glow.visible = light.lamps > 0;
-    if (bulb.current) bulb.current.intensity = light.lamps * LIGHTING.warungBulbIntensity;
+    const bright = progression.upgrades.includes('lampu_terang') ? BRIGHT_LAMP : 1;
+    if (bulb.current) {
+      bulb.current.intensity = light.lamps * LIGHTING.warungBulbIntensity * bright;
+    }
   });
 
   const range = RENDER.shadowRange;

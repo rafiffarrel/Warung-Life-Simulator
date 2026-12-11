@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { SHOP } from '../../../config/game';
 import { ITEMS } from '../../../content/items';
-import type { Shelf } from '../../state';
+import { createInitialState, type Shelf } from '../../state';
 import {
   addBatch,
   expiryFor,
@@ -26,7 +26,7 @@ describe('shelf space', () => {
   });
 
   it('knows how many more units fit', () => {
-    expect(shelfCapacity()).toBe(SHOP.shelfSlots);
+    expect(shelfCapacity(createInitialState(1))).toBe(SHOP.shelfSlots);
     const mi = ITEMS.mi_instan_goreng;
     const fullPacks = Math.floor(SHOP.shelfSlots / mi.shelfSlots);
     expect(roomFor(empty, 'mi_instan_goreng')).toBe(fullPacks * mi.packSize);

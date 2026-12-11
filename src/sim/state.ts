@@ -1,10 +1,14 @@
-import { ECONOMY, NEEDS, REPUTATION, WEATHER } from '../config/game';
+import { ECONOMY, NEEDS, PROGRESSION, REPUTATION, WEATHER } from '../config/game';
 import { CATEGORIES, ITEM_LIST, ITEMS, type Category, type ItemId } from '../content/items';
 import type { NeedId } from '../content/food';
+import type { MissionId, Perk } from '../content/missions';
 import type { ActivityId, NpcId, ScheduleSpot } from '../content/npcs';
+import type { BeatId, MessageId, Sender, Tone, Variant } from '../content/story';
+import type { UpgradeId } from '../content/upgrades';
 import { HOME_FACING, HOME_SPAWN } from '../content/village';
 import type { DenomCounts, Rupiah } from './money';
 import { initialCat } from './systems/cat';
+import { pickDailies } from './systems/dailies';
 import { initialNpcs } from './systems/npcSchedule';
 import { dayStartTime } from './time';
 
@@ -61,6 +65,10 @@ export interface WalletState {
   readonly drawer: DenomCounts;
   /** Day "tukar uang" was last used (once per day). */
   readonly exchangeUsedDay: DayIndex | null;
+  /** The celengan at home, saved for Raka's UKT; only tuition draws on it. */
+  readonly jar: Rupiah;
+  /** Prepaid balance for pulsa, data and token sales (D-22). */
+  readonly digital: Rupiah;
 }
 
 /** Units of one item shelved together; FIFO order within an item. */
@@ -81,6 +89,8 @@ export interface ShopState {
   readonly shelf: Shelf;
   /** 0..100; sweeping clears it. */
   readonly dust: number;
+  /** Goods a mission let the warung stock before their level. */
+  readonly unlocked: readonly ItemId[];
 }
 
 export interface MarketState {
@@ -166,9 +176,19 @@ export interface Customer {
   readonly vague: boolean;
   /** Asking to put it on the slate ("dicatat dulu ya, Pak"). */
   readonly wantsCredit: boolean;
+  /** Pays by QRIS instead of cash (needs the QRIS stand). */
+  readonly qris: boolean;
+  /** A pulsa, data or token order, with the number they read out. */
+  readonly digital: DigitalWant | null;
   /** Real seconds of waiting left. */
   readonly patience: number;
   readonly patienceMax: number;
+}
+
+export interface DigitalWant {
+  readonly itemId: ItemId;
+  /** Phone or meter number, digits only. */
+  readonly number: string;
 }
 
 export interface CheckoutSession {
@@ -220,13 +240,32 @@ export interface DayStats {
   readonly debtForgiven: Rupiah;
   /** Personal spending: meals bought and medicine after fainting. */
   readonly personal: Rupiah;
+  /** Rent paid to Haji Rohman. */
+  readonly rent: Rupiah;
+  /** UKT sent for Raka (personal, not the warung's). */
+  readonly tuition: Rupiah;
+  /** Put into the celengan. */
+  readonly jarIn: Rupiah;
+  /** Spent on upgrades and the kiosk (an investment, not a cost of the day). */
+  readonly investment: Rupiah;
+  /** Money received as mission rewards. */
+  readonly rewards: Rupiah;
   readonly served: number;
   readonly starsTotal: number;
+  /** Sales rated five stars. */
+  readonly fiveStars: number;
+  /** Chats with residents. */
+  readonly talks: number;
+  readonly gifts: number;
+  readonly sweeps: number;
   readonly rejectedPrice: number;
   readonly rejectedStockout: number;
   readonly rejectedPatience: number;
   readonly repStart: number;
 }
+
+/** Running totals of every day counter; tasks measure progress against a snapshot of these. */
+export type Totals = Readonly<Record<Exclude<keyof DayStats, 'repStart'>, number>>;
 
 export interface DayReport extends DayStats {
   readonly day: DayIndex;
@@ -243,6 +282,8 @@ export interface ItemStats {
 
 export interface StatsState {
   readonly today: DayStats;
+  /** Every finished day added up; today is not included until the day ends. */
+  readonly lifetime: Totals;
   /** Units sold today per item, for the day's best seller. */
   readonly todayItems: Readonly<Partial<Record<ItemId, number>>>;
   /** Most recent days last. */
@@ -268,6 +309,8 @@ export interface NpcState {
   readonly affinity: number;
   readonly talks: number;
   readonly lastTalkDay: DayIndex | null;
+  /** Game time of the latest chat, for "talk to" goals. */
+  readonly lastTalkAt: GameSec | null;
   readonly lastGiftDay: DayIndex | null;
   readonly lastShopDay: DayIndex | null;
   readonly lastAskDay: DayIndex | null;
@@ -278,6 +321,8 @@ export interface NpcState {
   readonly shopping: boolean;
   /** Total debt Pak Darmo has let go for them. */
   readonly forgiven: Rupiah;
+  /** A regular after their side-story: drops by twice as often. */
+  readonly loyal: boolean;
 }
 
 export type CatMode = 'idle' | 'walking' | 'nap';
@@ -314,6 +359,83 @@ export interface SettledDebt {
   readonly how: 'paid' | 'forgiven';
 }
 
+/** Progress towards a goal is measured from this moment and these totals. */
+export interface Since {
+  readonly at: GameSec;
+  readonly base: Totals;
+}
+
+export interface ProgressionState {
+  readonly level: number;
+  /** When the current level was reached; its tasks count from here. */
+  readonly since: Since;
+  readonly upgrades: readonly UpgradeId[];
+  /** Percent off an upgrade, won in a side-story. */
+  readonly discounts: Readonly<Partial<Record<UpgradeId, number>>>;
+  readonly perks: readonly Perk[];
+  readonly kioskOwned: boolean;
+  /** The "all tasks done" toast was shown for the current level. */
+  readonly readyNoted: boolean;
+}
+
+export interface TuitionPayment {
+  readonly semester: number;
+  readonly day: DayIndex;
+  readonly amount: Rupiah;
+  /** Paid after the due day. */
+  readonly late: boolean;
+  /** Part of it was lent by the koperasi. */
+  readonly coop: boolean;
+}
+
+export interface BillsState {
+  /** Rent due to Haji Rohman and not yet paid. */
+  readonly rentOwed: Rupiah;
+  /** Due days in a row that passed with rent unpaid. */
+  readonly rentLate: number;
+  /** Next semester whose UKT is to be paid; TUITION.semesters + 1 once all are paid. */
+  readonly semester: number;
+  readonly tuitionPaid: readonly TuitionPayment[];
+  /** What is owed to the koperasi, interest included. */
+  readonly coopLoan: Rupiah;
+}
+
+export interface MessageEntry {
+  readonly id: MessageId;
+  readonly from: Sender;
+  readonly day: DayIndex;
+  readonly tone: Tone;
+  readonly read: boolean;
+}
+
+export interface StoryState {
+  /** A scene waiting to be shown, with its variant. */
+  readonly pending: { readonly beat: BeatId; readonly variant: Variant } | null;
+  readonly seen: readonly BeatId[];
+  /** Oldest first. */
+  readonly messages: readonly MessageEntry[];
+  /** The ending was shown after the game was won. */
+  readonly endingSeen: boolean;
+}
+
+export interface MissionProgress {
+  /** Index of the current step. */
+  readonly step: number;
+  /** The current step counts from here. */
+  readonly since: Since;
+}
+
+export interface MissionsState {
+  readonly active: Readonly<Partial<Record<MissionId, MissionProgress>>>;
+  readonly done: readonly MissionId[];
+  /** Today's daily tasks and which of them are done. */
+  readonly daily: {
+    readonly day: DayIndex;
+    readonly ids: readonly MissionId[];
+    readonly done: readonly MissionId[];
+  };
+}
+
 export interface GameState {
   readonly v: 1;
   readonly seed: number;
@@ -341,6 +463,12 @@ export interface GameState {
     readonly weather: WeatherState;
   };
   readonly stats: StatsState;
+  readonly progression: ProgressionState;
+  readonly bills: BillsState;
+  readonly story: StoryState;
+  readonly missions: MissionsState;
+  /** Eight semesters paid and the kiosk owned (D-24); play goes on afterwards. */
+  readonly won: boolean;
 }
 
 export function emptyDayStats(repStart: number): DayStats {
@@ -356,13 +484,31 @@ export function emptyDayStats(repStart: number): DayStats {
     debtCollected: 0,
     debtForgiven: 0,
     personal: 0,
+    rent: 0,
+    tuition: 0,
+    jarIn: 0,
+    investment: 0,
+    rewards: 0,
     served: 0,
     starsTotal: 0,
+    fiveStars: 0,
+    talks: 0,
+    gifts: 0,
+    sweeps: 0,
     rejectedPrice: 0,
     rejectedStockout: 0,
     rejectedPatience: 0,
     repStart,
   };
+}
+
+/** All-zero totals. */
+export function emptyTotals(): Totals {
+  const counters: Partial<Record<keyof Totals, number>> = {};
+  for (const key of Object.keys(emptyDayStats(0)) as (keyof DayStats)[]) {
+    if (key !== 'repStart') counters[key] = 0;
+  }
+  return counters as Totals;
 }
 
 function starterShelf(): Shelf {
@@ -392,7 +538,13 @@ export function createInitialState(seed: number): GameState {
       needs: NEEDS.start,
       restUntil: null,
     },
-    wallet: { savings: ECONOMY.startSavings, drawer: ECONOMY.startDrawer, exchangeUsedDay: null },
+    wallet: {
+      savings: ECONOMY.startSavings,
+      drawer: ECONOMY.startDrawer,
+      exchangeUsedDay: null,
+      jar: 0,
+      digital: 0,
+    },
     shop: {
       open: false,
       prices: Object.fromEntries(ITEM_LIST.map((i) => [i.id, i.refPrice])) as Record<
@@ -401,6 +553,7 @@ export function createInitialState(seed: number): GameState {
       >,
       shelf: starterShelf(),
       dust: 0,
+      unlocked: [],
     },
     market: {
       week: 0,
@@ -419,10 +572,29 @@ export function createInitialState(seed: number): GameState {
     world: { weather: { current: WEATHER.firstDay, plan: firstDayPlan } },
     stats: {
       today: emptyDayStats(REPUTATION.start),
+      lifetime: emptyTotals(),
       todayItems: {},
       days: [],
       items: {},
       customerLog: [],
     },
+    progression: {
+      level: PROGRESSION.startLevel,
+      since: { at: dayStartTime(1), base: emptyTotals() },
+      upgrades: [],
+      discounts: {},
+      perks: [],
+      kioskOwned: false,
+      readyNoted: false,
+    },
+    bills: { rentOwed: 0, rentLate: 0, semester: 1, tuitionPaid: [], coopLoan: 0 },
+    story: {
+      pending: null,
+      seen: [],
+      messages: [{ id: 'intro', from: 'raka', day: 1, tone: 'warm', read: false }],
+      endingSeen: false,
+    },
+    missions: { active: {}, done: [], daily: { day: 1, ids: pickDailies(seed >>> 0, 1), done: [] } },
+    won: false,
   };
 }

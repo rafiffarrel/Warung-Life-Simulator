@@ -1,3 +1,5 @@
+import type { UpgradeId } from './upgrades';
+
 /**
  * Everything the warung can sell. Names live in i18n (`items.<id>`); prices are
  * integer Rupiah per unit and get tuned by the balance test.
@@ -105,6 +107,8 @@ export interface ItemDef {
   readonly perishableDays?: number;
   /** Only sold around this season. */
   readonly season?: 'lebaran' | 'agustusan';
+  /** Can only be stocked once this upgrade is installed (cold goods need the kulkas). */
+  readonly needsUpgrade?: UpgradeId;
   readonly demandWeight: number;
   readonly curve: TimeCurve;
   readonly icon: IconSpec;
@@ -263,6 +267,7 @@ const DEFS: Readonly<Record<ItemId, Spec>> = {
     packSize: 12,
     shelfSlots: 2,
     unlockLevel: 6,
+    needsUpgrade: 'kulkas',
     demandWeight: 6,
     curve: 'noon',
     icon: { shape: 'bottle', fg: '#d9312b', bg: '#ffffff' },
@@ -274,6 +279,7 @@ const DEFS: Readonly<Record<ItemId, Spec>> = {
     packSize: 10,
     shelfSlots: 1,
     unlockLevel: 6,
+    needsUpgrade: 'kulkas',
     perishableDays: 1,
     demandWeight: 7,
     curve: 'noon',
@@ -286,6 +292,7 @@ const DEFS: Readonly<Record<ItemId, Spec>> = {
     packSize: 10,
     shelfSlots: 1,
     unlockLevel: 6,
+    needsUpgrade: 'kulkas',
     perishableDays: 1,
     demandWeight: 3,
     curve: 'noon',

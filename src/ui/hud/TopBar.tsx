@@ -6,6 +6,7 @@ import { useGameStore } from '../../store/gameStore';
 import { useUiStore } from '../../store/uiStore';
 import { CoinIcon, PhoneIcon, StarIcon } from '../components/Icons';
 import { formatRupiah } from '../format';
+import { unreadCount } from '../phone/Phone';
 import { Clock } from './Clock';
 import { NeedsBars } from './NeedsBars';
 
@@ -19,6 +20,28 @@ function MoneyChip(): JSX.Element {
       <CoinIcon />
       {formatRupiah(money)}
     </p>
+  );
+}
+
+function LevelChip(): JSX.Element {
+  const level = useGameStore((s) => s.sim.progression.level);
+  const ready = useGameStore((s) => s.sim.progression.readyNoted);
+  const openSheet = useUiStore((s) => s.openSheet);
+  return (
+    <button
+      type="button"
+      onClick={() => openSheet('level')}
+      className="pointer-events-auto relative min-h-8 whitespace-nowrap rounded-2xl border-2 border-cream bg-terracotta px-2.5 py-0.5 text-sm font-extrabold text-cream shadow-md transition-transform active:scale-95"
+      aria-label={`${t('level.chipLabel', { level })}${ready ? ` ${t('level.ready')}` : ''}`}
+    >
+      {t('level.chip', { level })}
+      {ready && (
+        <span
+          aria-hidden
+          className="absolute -right-1 -top-1 h-3.5 w-3.5 animate-pulse rounded-full border-2 border-cream bg-sun"
+        />
+      )}
+    </button>
   );
 }
 
@@ -49,6 +72,7 @@ function StatusChips(): JSX.Element {
 export function TopBar(): JSX.Element {
   const day = useGameStore((s) => s.sim.clock.day);
   const boxes = useGameStore((s) => s.sim.boxes.length);
+  const unread = useGameStore((s) => unreadCount(s.sim));
   const openPhone = useUiStore((s) => s.openPhone);
   const date = calendarOf(day);
   return (
@@ -64,7 +88,10 @@ export function TopBar(): JSX.Element {
             })}
           </p>
         </div>
-        <MoneyChip />
+        <div className="flex items-center gap-2">
+          <MoneyChip />
+          <LevelChip />
+        </div>
         <NeedsBars />
       </div>
       <div className="flex flex-col items-end gap-2">
@@ -84,6 +111,14 @@ export function TopBar(): JSX.Element {
               aria-label={t('phone.badgeBoxes')}
             >
               {boxes}
+            </span>
+          )}
+          {unread > 0 && (
+            <span
+              className="absolute -left-1 -top-1 flex h-5 min-w-5 items-center justify-center rounded-full bg-sun px-1 text-xs font-bold text-ink"
+              aria-label={t('phone.badgeUnread', { n: unread })}
+            >
+              {unread}
             </span>
           )}
         </button>

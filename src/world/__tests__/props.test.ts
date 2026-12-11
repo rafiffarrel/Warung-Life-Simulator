@@ -8,6 +8,9 @@ import { NPC_LIST, type BodyKind } from '../../content/npcs';
 import { buildCat } from '../props/cat';
 import { buildPerson, buildWarga, wargaLook } from '../props/people';
 import { SHELF_SPOTS, buildShelfGoods, shelfLayout } from '../props/shelfGoods';
+import { buildCelengan, buildWarungDressing } from '../props/warungLook';
+import { LEVELS, levelDef } from '../../content/levels';
+import { UPGRADE_IDS } from '../../content/upgrades';
 
 function vertices(geometry: BufferGeometry): number {
   const count = geometry.getAttribute('position').count;
@@ -100,5 +103,39 @@ describe('shelf goods', () => {
     expect(box.max.x).toBeLessThanOrEqual(rack.maxX);
     expect(box.max.y).toBeLessThan(1.8);
     expect(vertices(full)).toBe(vertices(buildShelfGoods(['gula_pasir']) ?? full) * SHELF_SPOTS);
+  });
+});
+
+describe('warung dressing', () => {
+  it('grows with the level: paint, a new roof, tiles and lights', () => {
+    const counts = LEVELS.map((level) => {
+      const d = buildWarungDressing({ look: level.look, upgrades: [], owned: false });
+      const n = vertices(d.solid);
+      expect(d.roof === null).toBe(level.look.roof === 'tarp');
+      expect(d.lamps === null).toBe(!level.look.lights);
+      expect(d.south === null).toBe(d.southLow === null);
+      for (const g of [d.solid, d.lamps, d.roof, d.south, d.southLow]) g?.dispose();
+      return n;
+    });
+    expect(counts.at(-1)).toBeGreaterThan(counts[0] ?? 0);
+  });
+
+  it('shows every renovation and the owner’s plaque', () => {
+    const look = levelDef(1).look;
+    const bare = buildWarungDressing({ look, upgrades: [], owned: false });
+    const full = buildWarungDressing({ look, upgrades: UPGRADE_IDS, owned: true });
+    expect(vertices(full.solid)).toBeGreaterThan(vertices(bare.solid));
+    expect(full.lamps).not.toBeNull();
+    for (const d of [bare, full]) {
+      for (const g of [d.solid, d.lamps, d.roof, d.south, d.southLow]) g?.dispose();
+    }
+  });
+
+  it('puts coins by the celengan once it holds money', () => {
+    const empty = buildCelengan(false);
+    const full = buildCelengan(true);
+    expect(vertices(full)).toBeGreaterThan(vertices(empty));
+    empty.dispose();
+    full.dispose();
   });
 });

@@ -3,7 +3,7 @@ import { DELIVERY, ECONOMY } from '../../../config/game';
 import { CATEGORIES, ITEMS } from '../../../content/items';
 import { walletTotal } from '../../money';
 import { applyAction } from '../../reducer';
-import { createInitialState } from '../../state';
+import { createInitialState, type GameState } from '../../state';
 import { SECONDS_PER_DAY, SECONDS_PER_HOUR, SECONDS_PER_MINUTE } from '../../time';
 import { atTime } from '../../__tests__/support/run';
 import {
@@ -23,13 +23,17 @@ const fresh = createInitialState(11);
 
 describe('what can be stocked', () => {
   it('starts with the level-1 shelf goods only', () => {
-    const ids = stockableItems().map((i) => i.id);
+    const ids = stockableItems(createInitialState(1)).map((i) => i.id);
     expect(ids).toContain('mi_instan_goreng');
     expect(ids).not.toContain('kecap_sachet');
     expect(ids).not.toContain('bendera_kecil');
     expect(ids).not.toContain('pulsa_10k');
-    expect(isStockable(ITEMS.kecap_sachet, 2)).toBe(true);
-    expect(isStockable(ITEMS.pulsa_10k, 9)).toBe(false);
+    const lv = (level: number): GameState => {
+      const s = createInitialState(1);
+      return { ...s, progression: { ...s.progression, level } };
+    };
+    expect(isStockable(ITEMS.kecap_sachet, lv(2))).toBe(true);
+    expect(isStockable(ITEMS.pulsa_10k, lv(9))).toBe(false);
   });
 });
 

@@ -34,6 +34,15 @@ function Row({
   );
 }
 
+/** Money moved outside the warung's profit: bills, savings, renovations and mission prizes. */
+const BILL_LINES = ['rent', 'tuition', 'jarIn', 'investment', 'rewards'] as const;
+
+/** Rewards come in; everything else goes out (a celengan withdrawal shows as money back). */
+function signed(key: (typeof BILL_LINES)[number], amount: number): string {
+  const out = key === 'rewards' ? -amount : amount;
+  return out > 0 ? `−${formatRupiah(out)}` : `+${formatRupiah(-out)}`;
+}
+
 /** The money and customer lines shared by the Hari ini tab and the day report. */
 export function DaySheet({ stats }: { readonly stats: DayStats }): JSX.Element {
   const stars = averageStars(stats);
@@ -53,7 +62,10 @@ export function DaySheet({ stats }: { readonly stats: DayStats }): JSX.Element {
         <Row label={t('bukuKas.debtForgiven')} value={minus(stats.debtForgiven)} />
       )}
       <Row label={t('bukuKas.profit')} value={formatRupiah(profitOf(stats))} strong />
-      {(stats.creditSales > 0 || stats.debtCollected > 0) && <div className="h-3" />}
+      {(stats.creditSales > 0 ||
+        stats.debtCollected > 0 ||
+        stats.personal > 0 ||
+        BILL_LINES.some((k) => stats[k] !== 0)) && <div className="h-3" />}
       {stats.creditSales > 0 && (
         <Row label={t('bukuKas.creditSales')} value={formatRupiah(stats.creditSales)} />
       )}
@@ -63,6 +75,9 @@ export function DaySheet({ stats }: { readonly stats: DayStats }): JSX.Element {
       {stats.personal > 0 && (
         <Row label={t('bukuKas.personal')} value={formatRupiah(stats.personal)} />
       )}
+      {BILL_LINES.filter((k) => stats[k] !== 0).map((k) => (
+        <Row key={k} label={t(`bukuKas.${k}`)} value={signed(k, stats[k])} />
+      ))}
       <div className="h-3" />
       <Row label={t('bukuKas.served')} value={String(stats.served)} />
       <Row label={t('bukuKas.rejected')} value={String(rejected)} />

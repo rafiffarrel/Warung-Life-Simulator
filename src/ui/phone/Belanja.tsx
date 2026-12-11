@@ -1,14 +1,20 @@
 import { useMemo, useState, type JSX } from 'react';
-import { DELIVERY } from '../../config/game';
-import { CATEGORIES, type Category, type ItemId } from '../../content/items';
+import { DELIVERY, DIGITAL } from '../../config/game';
+import {
+  CATEGORIES,
+  ITEM_LIST,
+  type Category,
+  type ItemDef,
+  type ItemId,
+} from '../../content/items';
 import { t } from '../../i18n';
-import type { DeliveryMethod, OrderLine } from '../../sim/state';
+import type { DeliveryMethod, GameState, OrderLine } from '../../sim/state';
 import { shelfCapacity, slotsUsed, unitsOf } from '../../sim/systems/inventory';
-import { packPrice, quoteOrder, stockableItems } from '../../sim/systems/market';
+import { isDigitalSellable, packPrice, quoteOrder, stockableItems } from '../../sim/systems/market';
 import { walletTotal } from '../../sim/money';
 import { useGameStore } from '../../store/gameStore';
 import { ItemIcon } from '../components/ItemIcon';
-import { formatGameTime, formatRupiah } from '../format';
+import { formatGameTime, formatRupiah, upgradeName } from '../format';
 
 type Filter = 'all' | Category;
 
@@ -16,6 +22,62 @@ const chip = (active: boolean): string =>
   `min-h-11 shrink-0 rounded-full px-4 text-sm font-bold transition-colors ${
     active ? 'bg-teal text-cream' : 'bg-cream-dark text-ink'
   }`;
+
+const DIGITAL_ITEMS = ITEM_LIST.filter((i) => i.category === 'digital');
+const DIGITAL_LEVEL = Math.min(...DIGITAL_ITEMS.map((i) => i.unlockLevel));
+
+/** The prepaid balance pulsa, data and tokens are sent from (D-22). */
+function DigitalDeposit({ sim }: { readonly sim: GameState }): JSX.Element {
+  const dispatch = useGameStore((s) => s.dispatch);
+  const open = DIGITAL_ITEMS.some((i) => isDigitalSellable(i, sim));
+  const money = walletTotal(sim.wallet);
+  return (
+    <li className="my-2 space-y-1.5 rounded-2xl bg-teal-light/30 p-3">
+      <div className="flex items-center justify-between gap-2">
+        <p className="font-extrabold">{t('belanja.digital.title')}</p>
+        {open && (
+          <p className="text-sm font-bold tabular-nums text-teal-dark">
+            {t('belanja.digital.balance', { amount: formatRupiah(sim.wallet.digital) })}
+          </p>
+        )}
+      </div>
+      {open ? (
+        <>
+          <p className="text-xs text-ink-soft">{t('belanja.digital.hint')}</p>
+          <div className="flex gap-2">
+            {[DIGITAL.topUpStep, DIGITAL.topUpStep * 2].map((amount) => (
+              <button
+                key={amount}
+                type="button"
+                disabled={money < amount}
+                onClick={() => dispatch({ type: 'digital/topUp', amount })}
+                className="min-h-11 flex-1 rounded-xl bg-teal px-2 text-sm font-extrabold text-cream disabled:bg-cream-dark disabled:text-ink-soft"
+              >
+                {t('belanja.digital.topUp', { amount: formatRupiah(amount) })}
+              </button>
+            ))}
+          </div>
+        </>
+      ) : (
+        <p className="text-xs text-ink-soft">
+          {t('belanja.digital.locked', { level: DIGITAL_LEVEL })}
+        </p>
+      )}
+    </li>
+  );
+}
+
+/** Goods the level allows but that wait for a renovation, such as cold drinks for the kulkas. */
+function waitingForUpgrade(sim: GameState): ItemDef[] {
+  const { level, upgrades } = sim.progression;
+  return ITEM_LIST.filter(
+    (i) =>
+      i.needsUpgrade !== undefined &&
+      !upgrades.includes(i.needsUpgrade) &&
+      i.unlockLevel <= level &&
+      i.season === undefined,
+  );
+}
 
 function Stepper({
   itemId,
@@ -61,7 +123,9 @@ export function Belanja(): JSX.Element {
   const [query, setQuery] = useState('');
   const [lowOnly, setLowOnly] = useState(false);
 
-  const items = stockableItems();
+  const items = stockableItems(sim);
+  const waiting = waitingForUpgrade(sim).filter((i) => filter === 'all' || i.category === filter);
+  const browsing = query.trim() === '' && !lowOnly;
   const categories = CATEGORIES.filter((c) => items.some((i) => i.category === c));
   const shown = items.filter((item) => {
     if (filter !== 'all' && item.category !== filter) return false;
@@ -107,7 +171,7 @@ export function Belanja(): JSX.Element {
         <div className="flex justify-between text-sm text-ink-soft">
           <span>{t('belanja.balance', { amount: formatRupiah(walletTotal(sim.wallet)) })}</span>
           <span>
-            {t('belanja.shelfSpace', { used: slotsUsed(sim.shop.shelf), cap: shelfCapacity() })}
+            {t('belanja.shelfSpace', { used: slotsUsed(sim.shop.shelf), cap: shelfCapacity(sim) })}
           </span>
         </div>
         <input
@@ -144,6 +208,7 @@ export function Belanja(): JSX.Element {
       </div>
 
       <ul className="flex-1 divide-y divide-cream-dark overflow-y-auto px-4">
+        {browsing && filter === 'all' && <DigitalDeposit sim={sim} />}
         {shown.length === 0 && (
           <li className="py-6 text-center text-ink-soft">{t('belanja.noResults')}</li>
         )}
@@ -167,6 +232,19 @@ export function Belanja(): JSX.Element {
             />
           </li>
         ))}
+        {browsing &&
+          waiting.map((item) => (
+            <li key={item.id} className="flex items-center gap-3 py-2.5 opacity-60">
+              <ItemIcon itemId={item.id} size={40} />
+              <div className="min-w-0 flex-1">
+                <p className="truncate font-bold">{t(`items.${item.id}`)}</p>
+                <p className="text-sm font-bold text-terracotta-dark">
+                  {item.needsUpgrade &&
+                    t('belanja.needsUpgrade', { upgrade: upgradeName(item.needsUpgrade) })}
+                </p>
+              </div>
+            </li>
+          ))}
       </ul>
 
       {(sim.orders.length > 0 || sim.boxes.length > 0) && (

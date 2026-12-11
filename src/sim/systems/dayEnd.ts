@@ -1,17 +1,20 @@
 import { ECONOMY, NEEDS, REPUTATION, STATS, TIME } from '../../config/game';
-import { toast, type DayEndCause, type SimEvent, type SimResult } from '../events';
+import { pipe, toast, type DayEndCause, type SimEvent, type SimResult } from '../events';
 import { pay, roundTo, walletTotal } from '../money';
 import { withRng } from '../rng';
 import { emptyDayStats, type ClockState, type GameState, type Needs } from '../state';
 import { SECONDS_PER_HOUR, calendarOf, dayStartTime, secondsIntoDay } from '../time';
+import { billsMorning } from './bills';
 import { initialCat } from './cat';
 import { resolvePromises } from './debt';
 import { flushCourier } from './delivery';
 import { spoil } from './inventory';
 import { walkMarket, weekOf } from './market';
+import { rollDailies } from './missions';
 import { resetNpcs } from './npcSchedule';
 import { teleportHome } from './player';
-import { addToday, buildReport, changeReputation } from './stats';
+import { addToday, addTotals, buildReport, changeReputation } from './stats';
+import { morningMessages } from './story';
 import { planDayWeather } from './weather';
 
 /** True once the night has gone past the doze-off hour. */
@@ -88,6 +91,7 @@ export function endDay(state: GameState, cause: DayEndCause): SimResult {
   const stats = {
     ...spoiled.state.stats,
     today: emptyDayStats(spoiled.state.reputation),
+    lifetime: addTotals(spoiled.state.stats.lifetime, spoiled.state.stats.today),
     todayItems: {},
     days: [...spoiled.state.stats.days, report].slice(-STATS.daysKept),
   };
@@ -125,6 +129,11 @@ export function endDay(state: GameState, cause: DayEndCause): SimResult {
     ...woken,
     player: { ...woken.player, needs: wakeNeeds(woken.player.needs, cause) },
   });
-  const promises = resolvePromises(morning, day);
-  return { state: promises.state, events: [...events, ...promises.events] };
+  const started = pipe(
+    rollDailies(morning),
+    (s) => resolvePromises(s, day),
+    morningMessages,
+    billsMorning,
+  );
+  return { state: started.state, events: [...events, ...started.events] };
 }

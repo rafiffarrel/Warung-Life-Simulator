@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import { COUNTER_SPOT } from '../../content/village';
+import { PROGRESSION } from '../../config/game';
+import { COUNTER_SPOT, LANDLORD_SPOT } from '../../content/village';
 import type { Action } from '../actions';
 import { applyAction } from '../reducer';
 import { createInitialState, type GameState } from '../state';
@@ -119,5 +120,38 @@ describe('applyAction in the village', () => {
     const entered = applyAction(counter, { type: 'counter/enter' }).state;
     const credit = applyAction(entered, { type: 'checkout/credit', accept: true });
     expect(credit.state.checkout?.onCredit).toBe(true);
+  });
+
+  it('routes levels, renovations, bills, the celengan, stories and missions', () => {
+    const start = atTime(createInitialState(5), 10);
+    let state: GameState = {
+      ...start,
+      wallet: { ...start.wallet, savings: 30_000_000 },
+      bills: { ...start.bills, rentOwed: 50_000, coopLoan: 100_000 },
+      progression: { ...start.progression, level: PROGRESSION.maxLevel },
+      story: {
+        ...start.story,
+        messages: [{ id: 's1a', from: 'raka', day: 1, tone: 'warm', read: false }],
+      },
+    };
+    const script: readonly [Action, (s: GameState) => unknown, unknown][] = [
+      [{ type: 'upgrade/buy', upgradeId: 'qris' }, (s) => s.progression.upgrades, ['qris']],
+      [{ type: 'rent/pay' }, (s) => s.bills.rentOwed, 0],
+      [{ type: 'coop/repay', amount: 40_000 }, (s) => s.bills.coopLoan, 60_000],
+      [{ type: 'jar/deposit', amount: 50_000 }, (s) => s.wallet.jar, 50_000],
+      [{ type: 'jar/withdraw', amount: 20_000 }, (s) => s.wallet.jar, 30_000],
+      [{ type: 'digital/topUp', amount: 50_000 }, (s) => s.wallet.digital, 50_000],
+      [{ type: 'tuition/pay' }, (s) => s.bills.semester, 2],
+      [{ type: 'story/seen' }, (s) => s.story.pending, null],
+      [{ type: 'message/read', id: 's1a' }, (s) => s.story.messages[0]?.read, true],
+      [{ type: 'level/up' }, (s) => s.progression.level, PROGRESSION.maxLevel],
+      [{ type: 'mission/deliver', missionId: 'ujang_kopi' }, (s) => s.missions.done, []],
+    ];
+    for (const [action, read, expected] of script) {
+      state = applyAction(state, action).state;
+      expect(read(state), action.type).toEqual(expected);
+    }
+    const atDoor = { ...state, player: { ...state.player, pos: LANDLORD_SPOT } };
+    expect(applyAction(atDoor, { type: 'kiosk/buy' }).state.progression.kioskOwned).toBe(true);
   });
 });

@@ -98,9 +98,10 @@ export function talkTo(state: GameState, npcId: NpcId): SimResult {
   );
   if (!node) return { state, events: [] };
   const firstToday = npc.lastTalkDay !== state.clock.day;
-  let next = withNpc({ ...state, rng }, npcId, {
+  let next = withNpc(addToday({ ...state, rng }, { talks: 1 }), npcId, {
     talks: npc.talks + 1,
     lastTalkDay: state.clock.day,
+    lastTalkAt: state.clock.t,
     lastNode: node.id,
     openNode: node.choices ? node.id : null,
   });
@@ -130,7 +131,7 @@ export function giveGift(state: GameState, npcId: NpcId, itemId: ItemId): SimRes
   let next: GameState = { ...state, shop: { ...state.shop, shelf: taken.shelf } };
   next = withNpc(next, npcId, { lastGiftDay: state.clock.day });
   next = changeAffinity(next, npcId, favourite ? SOCIAL.giftFavourite : SOCIAL.giftOther);
-  next = addToday(next, { ownUse: taken.cost });
+  next = addToday(next, { ownUse: taken.cost, gifts: 1 });
   const events: SimEvent[] = [
     toast(favourite ? 'toast.gift.favourite' : 'toast.gift.thanks', 'good', { npc: npcId, itemId }),
   ];

@@ -1,7 +1,8 @@
 import { SHOP } from '../../config/game';
 import { ITEM_IDS, ITEMS, type ItemId } from '../../content/items';
 import type { Rupiah } from '../money';
-import type { DayIndex, Shelf, StockBatch } from '../state';
+import type { DayIndex, GameState, Shelf, StockBatch } from '../state';
+import { computeModifiers } from './modifiers';
 
 export function unitsOf(shelf: Shelf, itemId: ItemId): number {
   return (shelf[itemId] ?? []).reduce((sum, b) => sum + b.qty, 0);
@@ -17,16 +18,17 @@ export function slotsUsed(shelf: Shelf): number {
   return ITEM_IDS.reduce((sum, id) => sum + slotsFor(id, unitsOf(shelf, id)), 0);
 }
 
-export function shelfCapacity(): number {
-  return SHOP.shelfSlots;
+/** Shelf slots in the warung: the starting rack plus every extra rack installed. */
+export function shelfCapacity(state: GameState): number {
+  return SHOP.shelfSlots + computeModifiers(state).shelfSlots;
 }
 
-/** Most units of `itemId` that still fit on the shelf. */
-export function roomFor(shelf: Shelf, itemId: ItemId): number {
+/** Most units of `itemId` that still fit on a shelf of `capacity` slots. */
+export function roomFor(shelf: Shelf, itemId: ItemId, capacity: number = SHOP.shelfSlots): number {
   const item = ITEMS[itemId];
   if (item.shelfSlots === 0) return Number.MAX_SAFE_INTEGER;
   const current = unitsOf(shelf, itemId);
-  const free = shelfCapacity() - slotsUsed(shelf) + slotsFor(itemId, current);
+  const free = capacity - slotsUsed(shelf) + slotsFor(itemId, current);
   const packs = Math.floor(free / item.shelfSlots);
   return Math.max(0, packs * item.packSize - current);
 }
@@ -115,8 +117,8 @@ export function spoil(shelf: Shelf, day: DayIndex): { shelf: Shelf; lost: Spoile
   return { shelf: next, lost };
 }
 
-/** The day new stock of `itemId` shelved on `day` will spoil, if it does. */
-export function expiryFor(itemId: ItemId, day: DayIndex): DayIndex | null {
+/** The day new stock of `itemId` shelved on `day` will spoil, if it does; a kulkas stretches it. */
+export function expiryFor(itemId: ItemId, day: DayIndex, perishMult = 1): DayIndex | null {
   const days = ITEMS[itemId].perishableDays;
-  return days === undefined ? null : day + days;
+  return days === undefined ? null : day + Math.round(days * perishMult);
 }

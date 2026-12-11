@@ -5,7 +5,7 @@ You play **Pak Darmo**, a widowed father who runs a tiny roadside warung. His so
 
 All in-game text is in Bahasa Indonesia. The game runs in the browser, works offline as an installable PWA, and generates every model, sound and icon in code.
 
-> **Status:** in development. Milestone **M0 (scaffold)** is done: the project builds and renders an empty 3D scene. See [`docs/PLAN.md`](docs/PLAN.md) for the roadmap.
+> **Status:** in development. Milestones **M0–M5** are done: the village, the shop loop, village life, and progression with Raka's story are playable. See [`docs/PLAN.md`](docs/PLAN.md) for the roadmap.
 
 ## Screenshots
 
@@ -21,7 +21,10 @@ Screenshots are added once the village is playable. Planned captures:
 - **Morning:** open the phone, order stock in the _Belanja_ app, and stock the boxes the courier drops off.
 - **Day:** open the shutter and tap _Jaga Warung_. Drag what each customer asks for into the kresek, then give exact change (or use QRIS, or write it in the debt book).
 - **Evening:** close up, walk the village, chat with residents, take side jobs, go fishing, eat and rest.
-- **Night:** sleep to see the day report. Tuition is due every 28 days.
+- **Night:** sleep to see the day report. Tuition (UKT) is due every 28 days.
+- **Growing the warung:** finish each level's tasks, then tap the level chip next to your money and choose _Naik Level_. Each level brings more customers, new goods and new renovations in the _Renovasi_ app. From level 3 the warung also sells pulsa and token listrik: type the customer's number on the keypad.
+- **Bills:** rent is due every week. Pay it at Haji Rohman's house or, once you have QRIS, in the _Tagihan_ app. Put spare money in the celengan on the table at home; it pays UKT first. If a UKT is still unpaid three days after its due day, the koperasi covers it as a loan with weekly interest.
+- **Story and missions:** Raka writes to the _Pesan_ app, and a short scene plays after each semester is paid. Residents offer side stories when you chat; the _Misi_ app lists them with the daily tasks, and _Peta_ draws the path to any goal.
 
 ## Controls
 
@@ -32,6 +35,9 @@ Screenshots are added once the village is playable. Planned captures:
 | Eat or drink from the shelf                             | Bowl button under the money                             | —                                                |
 | Get up from a rest on the bale-bale                     | _Bangun_ button                                         | `Esc`                                            |
 | Phone                                                   | Phone button (top-right)                                | `P`                                              |
+| Level tasks, _Naik Level_                               | Level chip next to the money                            | Click the level chip                             |
+| Use the celengan, pay rent at Haji Rohman's             | Context button near the jar or his door                 | `E`                                              |
+| Type a pulsa or token number                            | On-screen keypad, then _Kirim_                          | Click the keypad                                 |
 | Close a menu, leave the counter                         | ✕ button, _Keluar_                                      | `Esc`                                            |
 | Pause                                                   | Pause button                                            | `Esc`                                            |
 | Bag an item at the counter                              | Tap, long-press for a quantity, or drag into the kresek | Click or drag; `Enter`/`Space` on a focused item |

@@ -6,8 +6,10 @@ import { updateCheckout } from './systems/checkout';
 import { spawnCustomers, updateCustomers } from './systems/customers';
 import { endDay, shouldDozeOff } from './systems/dayEnd';
 import { updateDelivery } from './systems/delivery';
+import { updateMissions } from './systems/missions';
 import { fainted, updateNeeds } from './systems/needs';
 import { updateNpcs } from './systems/npcSchedule';
+import { noteLevelReady } from './systems/progression';
 import { updateDust } from './systems/shop';
 import { updateWeather } from './systems/weather';
 import { GAME_SEC_PER_TICK } from './time';
@@ -54,6 +56,8 @@ export function tick(state: GameState, step: TickStep): SimResult {
     (s) => spawnCustomers(s, step.gameDtSec),
     (s) => updateCustomers(s, step.realDt),
     (s) => updateCheckout(s, step.realDt),
+    updateMissions,
+    noteLevelReady,
   );
   return { state: world.state, events: [...worn.events, ...world.events] };
 }

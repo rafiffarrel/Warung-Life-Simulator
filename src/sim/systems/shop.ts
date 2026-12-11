@@ -4,8 +4,10 @@ import { refuse, toast, type SimResult } from '../events';
 import { addDenoms, denomTotal, pay } from '../money';
 import type { BoxLine, DeliveredBox, GameState } from '../state';
 import { SECONDS_PER_HOUR } from '../time';
-import { addBatch, expiryFor, roomFor } from './inventory';
+import { addBatch, expiryFor, roomFor, shelfCapacity } from './inventory';
+import { computeModifiers } from './modifiers';
 import { restore } from './needs';
+import { addToday } from './stats';
 
 export function toggleOpen(state: GameState): SimResult {
   const open = !state.shop.open;
@@ -42,16 +44,18 @@ export function leaveCounter(state: GameState): SimResult {
 export function unpackBoxes(state: GameState): SimResult {
   if (state.boxes.length === 0) return refuse(state, 'toast.noBoxes');
   let shelf = state.shop.shelf;
+  const capacity = shelfCapacity(state);
+  const { perishMult } = computeModifiers(state);
   const boxes: DeliveredBox[] = [];
   for (const box of state.boxes) {
     const left: BoxLine[] = [];
     for (const line of box.lines) {
-      const put = Math.min(line.units, roomFor(shelf, line.itemId));
+      const put = Math.min(line.units, roomFor(shelf, line.itemId, capacity));
       const cost = put === line.units ? line.cost : Math.round((line.cost * put) / line.units);
       shelf = addBatch(shelf, line.itemId, {
         qty: put,
         cost,
-        expiresDay: expiryFor(line.itemId, state.clock.day),
+        expiresDay: expiryFor(line.itemId, state.clock.day, perishMult),
       });
       if (put < line.units) left.push({ ...line, units: line.units - put, cost: line.cost - cost });
     }
@@ -75,6 +79,7 @@ export function exchangeMoney(state: GameState, place: ExchangePlace): SimResult
     state: {
       ...state,
       wallet: {
+        ...state.wallet,
         savings: paid.savings,
         drawer: addDenoms(paid.drawer, bundle),
         exchangeUsedDay: state.clock.day,
@@ -102,7 +107,7 @@ export function sweep(state: GameState): SimResult {
   if (state.shop.dust < DUST.perHourOpen) return refuse(state, 'toast.sweep.clean');
   const swept = restore(state, { energi: -NEEDS.sweepEnergi });
   return {
-    state: { ...swept, shop: { ...swept.shop, dust: 0 } },
+    state: addToday({ ...swept, shop: { ...swept.shop, dust: 0 } }, { sweeps: 1 }),
     events: [toast('toast.sweep.done', 'good')],
   };
 }

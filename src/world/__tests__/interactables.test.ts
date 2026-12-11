@@ -14,6 +14,7 @@ import {
   isAvailable,
   nearestTargetId,
   npcFocusId,
+  sheetFor,
   targetAction,
   targetAvailable,
   targetById,
@@ -84,6 +85,8 @@ describe('interactions', () => {
       { type: 'player/rest' },
     ]);
     expect(byKind('broom').map(actionFor)).toEqual([{ type: 'shop/sweep' }]);
+    expect(actionFor(place('jar'))).toBeNull();
+    expect(actionFor(place('landlord'))).toBeNull();
     for (const def of INTERACTABLES) expect(t(INTERACTION_LABEL[def.kind])).not.toContain('.');
   });
 
@@ -101,6 +104,15 @@ describe('interactions', () => {
     expect(isAvailable(place('broom'), state)).toBe(true);
     expect(isAvailable(place('meal'), atTime(state, 5))).toBe(false);
     expect(isAvailable(place('meal'), atTime(state, 12))).toBe(true);
+  });
+
+  it('open a sheet for the celengan and Haji Rohman instead of acting at once', () => {
+    expect(sheetFor(place('jar'))).toBe('jar');
+    expect(sheetFor(place('landlord'))).toBe('landlord');
+    expect(sheetFor(place('counter'))).toBeNull();
+    const state = createInitialState(1);
+    expect(isAvailable(place('jar'), state)).toBe(true);
+    expect(isAvailable(place('landlord'), state)).toBe(true);
   });
 
   it('look places up by id', () => {
