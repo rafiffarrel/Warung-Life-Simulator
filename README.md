@@ -5,7 +5,9 @@ You play **Pak Darmo**, a widowed father who runs a tiny roadside warung. His so
 
 All in-game text is in Bahasa Indonesia. The game runs in the browser, works offline as an installable PWA, and generates every model, sound and icon in code.
 
-> **Status:** feature-complete. Milestones **M0–M8** are done: the village, the shop loop, village life, progression with Raka's story, village events and side content, saves and settings, sound and music, a first-day tutorial, and the polish and performance pass (installable offline PWA, loading screen, mobile layout). **M9** ships it to Vercel. See [`docs/PLAN.md`](docs/PLAN.md) for the roadmap.
+**Play it:** <https://warung-life-simulator.vercel.app>
+
+> **Status:** released. Milestones **M0–M9** are done: the village, the shop loop, village life, progression with Raka's story, village events and side content, saves and settings, sound and music, a first-day tutorial, the polish and performance pass (installable offline PWA, loading screen, mobile layout), and the release on Vercel. See [`docs/PLAN.md`](docs/PLAN.md) for the roadmap and [`docs/BACKLOG.md`](docs/BACKLOG.md) for what could come next.
 
 ## Screenshots
 
@@ -22,7 +24,7 @@ Real captures from a phone are still to come (see the backlog). Here is what eac
 
 The game is a Progressive Web App: after the first visit it plays fully offline.
 
-- **Android (Chrome):** open the site, then tap **⋮ → Install app** (or **Add to Home screen**).
+- **Android (Chrome):** open [the game](https://warung-life-simulator.vercel.app), then tap **⋮ → Install app** (or **Add to Home screen**).
 - **iPhone (Safari):** tap **Share → Add to Home Screen**.
 
 Saves stay on the device. Copy your _Kode Warung_ in _Pengaturan_ to back up a warung or move it to another phone.
@@ -102,10 +104,12 @@ Game rules live in `src/sim/` as pure TypeScript with no React or Three imports,
 
 ## Deploy to Vercel
 
-1. Push the repository to GitHub.
+The live game builds from `main`. Every pull request into `main`, and every push to it, runs CI (`.github/workflows/ci.yml`: typecheck, lint, tests, build).
+
+1. Push the repository to GitHub, with `main` as the default branch.
 2. On vercel.com choose **Add New → Project → Import Git Repository** and pick this repo.
-3. The framework preset is **Vite**. `vercel.json` already sets the build command, output directory, SPA rewrites, long-term caching for `/assets`, and no-cache headers for the service worker and the manifest.
-4. Deploy. Pull requests get preview deployments automatically.
+3. The framework preset is **Vite** and Node is 22.x (the build needs ≥ 22.12). `vercel.json` already sets the build command, output directory, SPA rewrites, long-term caching for `/assets`, and no-cache headers for the service worker and the manifest.
+4. Deploy. Pushes to `main` go to production; pull requests get preview deployments.
 
 ## Project structure
 
