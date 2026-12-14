@@ -612,6 +612,8 @@ export const PERF_BUDGET = {
 } as const;
 
 export const RENDER = {
+  /** Times the auto resolution may switch between lowering and raising before it settles low. */
+  resolutionFlipflops: 3,
   shadowMapSize: 1024,
   /** Half-size of the sun's shadow frustum around the player, in metres. */
   shadowRange: 28,
@@ -767,6 +769,10 @@ export const UI = {
 export const TUTORIAL = {
   /** Customers to serve in the serving step. */
   serve: 3,
+  /** Real seconds Pak Darmo must stand still before the folded guide card opens again. */
+  unfoldAfterStill: 0.6,
+  /** Screens up to this tall (CSS px), phones held sideways included, start with the guide card folded. */
+  foldBelowHeight: 600,
 } as const;
 
 /** Autosave timing and Kode Warung limits (brief §9). */

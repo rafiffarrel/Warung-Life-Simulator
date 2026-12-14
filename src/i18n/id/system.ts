@@ -123,6 +123,9 @@ export const credits = {
 export const tutorial = {
   title: 'Hari pertama',
   progress: 'Langkah {n} dari {total}',
+  progressShort: '{n}/{total}',
+  fold: 'Lipat panduan',
+  unfold: 'Buka panduan',
   steps: {
     order: {
       title: 'Pesan barang',

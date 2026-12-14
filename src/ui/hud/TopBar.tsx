@@ -91,21 +91,24 @@ export function TopBar(): JSX.Element {
   const openPause = useUiStore((s) => s.openPause);
   const date = calendarOf(day);
   return (
-    <header className="pointer-events-none absolute inset-x-0 top-0 flex items-start justify-between gap-2 px-3 pb-3 pt-[max(0.75rem,env(safe-area-inset-top))] max-[359px]:px-2">
+    <header className="pointer-events-none absolute inset-x-0 top-0 flex select-none items-start justify-between gap-2 px-3 pb-3 pt-[max(0.75rem,env(safe-area-inset-top))] max-[359px]:px-2">
       <div className="flex flex-col items-start gap-2">
-        <div className="rounded-2xl bg-cream/90 px-3 py-1.5 shadow-md">
-          <p className="text-sm font-extrabold text-terracotta-dark">{t('hud.day', { day })}</p>
-          <p className="text-sm text-ink-soft">
-            {t('hud.date', {
-              weekday: t(`calendar.weekday.${date.weekday}`),
-              dayOfMonth: date.dayOfMonth,
-              month: t(`calendar.month.${date.month}`),
-            })}
-          </p>
-        </div>
-        <div className="flex items-center gap-2">
-          <MoneyChip />
-          <LevelChip />
+        {/* On short screens (phones held sideways) the date and money share a row. */}
+        <div className="flex flex-col items-start gap-2 [@media(max-height:420px)]:flex-row [@media(max-height:420px)]:items-center">
+          <div className="rounded-2xl bg-cream/90 px-3 py-1.5 shadow-md">
+            <p className="text-sm font-extrabold text-terracotta-dark">{t('hud.day', { day })}</p>
+            <p className="text-sm text-ink-soft">
+              {t('hud.date', {
+                weekday: t(`calendar.weekday.${date.weekday}`),
+                dayOfMonth: date.dayOfMonth,
+                month: t(`calendar.month.${date.month}`),
+              })}
+            </p>
+          </div>
+          <div className="flex items-center gap-2">
+            <MoneyChip />
+            <LevelChip />
+          </div>
         </div>
         <NeedsBars />
         <TutorialCard />

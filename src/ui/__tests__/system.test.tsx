@@ -65,6 +65,7 @@ beforeEach(() => {
     tracking: null,
     sideJob: null,
     focus: null,
+    walking: false,
   });
   useGameStore.setState({ sim: createInitialState(1), pauseReasons: [] });
   useSettingsStore.setState({ settings: defaultSettings(false) });
@@ -73,6 +74,7 @@ beforeEach(() => {
 afterEach(() => {
   cleanup();
   vi.useRealTimers();
+  vi.unstubAllGlobals();
 });
 
 describe('title screen', () => {
@@ -331,6 +333,33 @@ describe('first-day guide', () => {
     fireEvent.click(button('Lewati'));
     expect(sim().tutorial).toEqual({ status: 'skipped' });
     expect(screen.queryByRole('region', { name: 'Hari pertama' })).toBeNull();
+  });
+
+  it('folds to a pill when tapped and opens again', () => {
+    inGame(createInitialState(2));
+    render(<TutorialCard />);
+    fireEvent.click(button('Lipat panduan'));
+    expect(screen.queryByRole('region', { name: 'Hari pertama' })).toBeNull();
+    fireEvent.click(button('Buka panduan: Langkah 1 dari 6, Pesan barang'));
+    expect(screen.getByRole('region', { name: 'Hari pertama' })).toBeTruthy();
+  });
+
+  it('folds while Pak Darmo walks and opens once he stops', () => {
+    inGame(createInitialState(2));
+    render(<TutorialCard />);
+    act(() => useUiStore.getState().setWalking(true));
+    expect(screen.queryByRole('region', { name: 'Hari pertama' })).toBeNull();
+    expect(button(/^Buka panduan/)).toBeTruthy();
+    act(() => useUiStore.getState().setWalking(false));
+    expect(screen.getByRole('region', { name: 'Hari pertama' })).toBeTruthy();
+  });
+
+  it('starts folded on a short screen', () => {
+    vi.stubGlobal('matchMedia', (query: string) => ({ matches: query.includes('max-height') }));
+    inGame(createInitialState(2));
+    render(<TutorialCard />);
+    expect(screen.queryByRole('region', { name: 'Hari pertama' })).toBeNull();
+    expect(button(/^Buka panduan/)).toBeTruthy();
   });
 });
 

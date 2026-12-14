@@ -15,7 +15,7 @@ export function ActionButton(): JSX.Element | null {
     <button
       type="button"
       onClick={interact}
-      className="pointer-events-auto absolute bottom-[max(1.5rem,env(safe-area-inset-bottom))] right-6 flex h-24 w-24 flex-col items-center justify-center rounded-full border-4 border-cream bg-terracotta text-lg font-extrabold text-cream shadow-xl transition-transform active:scale-95"
+      className="pointer-events-auto absolute select-none bottom-[max(1.5rem,env(safe-area-inset-bottom))] right-6 flex h-24 w-24 flex-col items-center justify-center rounded-full border-4 border-cream bg-terracotta text-lg font-extrabold text-cream shadow-xl transition-transform active:scale-95"
     >
       <span>{t(targetLabel(target))}</span>
       {who && <span className="max-w-[5.5rem] truncate text-xs font-semibold">{who}</span>}

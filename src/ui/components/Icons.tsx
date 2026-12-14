@@ -123,6 +123,26 @@ export function CloseIcon({ size = 20, className }: IconProps): JSX.Element {
   );
 }
 
+/** A small arrow head; points down, or up when `up` is set. */
+export function ChevronIcon({
+  size = 16,
+  className,
+  up = false,
+}: IconProps & { readonly up?: boolean }): JSX.Element {
+  return (
+    <svg width={size} height={size} viewBox="0 0 16 16" aria-hidden className={className}>
+      <path
+        d={up ? 'M3.5 10l4.5-4.5 4.5 4.5' : 'M3.5 6l4.5 4.5 4.5-4.5'}
+        fill="none"
+        stroke="currentColor"
+        strokeWidth="2.2"
+        strokeLinecap="round"
+        strokeLinejoin="round"
+      />
+    </svg>
+  );
+}
+
 /** The Buku Utang: a small notebook with a pencil. */
 export function LedgerIcon({ size = 30, className }: IconProps): JSX.Element {
   return (

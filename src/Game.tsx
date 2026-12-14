@@ -60,10 +60,11 @@ export function Game(): JSX.Element {
   return (
     <div className="screen-clip relative h-full w-full bg-cream">
       <Scene onFirstFrame={onFirstFrame} />
+      {/* The joystick's touch area lies under the HUD, so HUD buttons keep their taps. */}
+      {roam && <Joystick />}
       <TopBar />
       <Toasts />
       <SalePops />
-      {roam && <Joystick />}
       {roam && <ActionButton />}
       <FloodCard />
       <RestOverlay />

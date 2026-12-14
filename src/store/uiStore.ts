@@ -56,6 +56,8 @@ export interface UiStore {
   readonly focus: string | null;
   /** Developer overlay (draw calls, fps, position) visible. */
   readonly debug: boolean;
+  /** Pak Darmo is walking, or stopped only a moment ago; the guide card folds meanwhile. */
+  readonly walking: boolean;
   readonly overlay: Overlay;
   readonly phoneApp: PhoneApp;
   readonly talk: TalkView | null;
@@ -72,6 +74,7 @@ export interface UiStore {
   readonly resetUi: () => void;
   readonly openPause: () => void;
   readonly setFocus: (focus: string | null) => void;
+  readonly setWalking: (walking: boolean) => void;
   readonly toggleDebug: () => void;
   readonly openPhone: (app?: PhoneApp) => void;
   readonly openPrices: () => void;
@@ -100,6 +103,7 @@ const startsInDebug = (): boolean =>
 
 const GAME_UI = {
   focus: null,
+  walking: false,
   overlay: 'none',
   phoneApp: 'home',
   talk: null,
@@ -117,6 +121,7 @@ export const useUiStore = create<UiStore>()((set) => ({
   resetUi: () => set(GAME_UI),
   openPause: () => set({ overlay: 'pause', talk: null }),
   setFocus: (focus) => set((s) => (s.focus === focus ? s : { focus })),
+  setWalking: (walking) => set((s) => (s.walking === walking ? s : { walking })),
   toggleDebug: () => set((s) => ({ debug: !s.debug })),
   openPhone: (app = 'home') => set({ overlay: 'phone', phoneApp: app, talk: null }),
   openPrices: () => set({ overlay: 'prices', talk: null }),
