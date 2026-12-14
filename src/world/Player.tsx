@@ -1,7 +1,7 @@
 import { useFrame } from '@react-three/fiber';
 import { useEffect, useMemo, useRef, type JSX } from 'react';
 import type { Group } from 'three';
-import { NEEDS, PLAYER, TIME } from '../config/game';
+import { NEEDS, PLAYER, TIME, TUTORIAL } from '../config/game';
 import { buildingAt } from '../content/village';
 import type { Vec2 } from '../sim/state';
 import { useGameStore } from '../store/gameStore';
@@ -15,6 +15,7 @@ import { worldMaterials } from './materials';
 import { stepPlayer } from './playerController';
 import { playerView } from './playerView';
 import { buildPakDarmo } from './props/character';
+import { NOT_WALKING, nextWalking } from './walking';
 
 const STILL: Vec2 = { x: 0, z: 0 };
 const TURN_RATE = 14;
@@ -37,7 +38,15 @@ function placeFromSim(): void {
  */
 export function Player(): JSX.Element {
   const group = useRef<Group>(null);
-  const motion = useRef({ yaw: 0, y: 0, bobPhase: 0, bob: 0, sinceReport: 0, reported: STILL });
+  const motion = useRef({
+    yaw: 0,
+    y: 0,
+    bobPhase: 0,
+    bob: 0,
+    sinceReport: 0,
+    reported: STILL,
+    walking: NOT_WALKING,
+  });
   const outfit = useGameStore((s) => s.sim.player.outfit);
   const geometry = useMemo(() => buildPakDarmo(outfit), [outfit]);
   useEffect(() => () => geometry.dispose(), [geometry]);
@@ -89,7 +98,10 @@ export function Player(): JSX.Element {
     );
     node.rotation.y = m.yaw;
 
-    useUiStore.getState().setFocus(frozen ? null : nearestTargetId(step.pos, sim));
+    const ui = useUiStore.getState();
+    ui.setFocus(frozen ? null : nearestTargetId(step.pos, sim));
+    m.walking = nextWalking(m.walking, step.moving, dt, TUTORIAL.unfoldAfterStill);
+    ui.setWalking(m.walking.walking);
 
     m.sinceReport += dt;
     const moved = m.reported.x !== step.pos.x || m.reported.z !== step.pos.z;

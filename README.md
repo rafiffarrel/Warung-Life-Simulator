@@ -31,7 +31,7 @@ Saves stay on the device. Copy your _Kode Warung_ in _Pengaturan_ to back up a w
 
 ## How to play
 
-- **Start:** _Main Baru_ on the title screen starts day 1 with a short guide card (top-left) that walks through the first day; skip it any time. _Lanjutkan_ picks up the newest save.
+- **Start:** _Main Baru_ on the title screen starts day 1 with a short guide card (top-left) that walks through the first day. It folds while you walk; tap it to fold or open it, or skip it any time. _Lanjutkan_ picks up the newest save.
 - **Morning:** open the phone, order stock in the _Belanja_ app, and stock the boxes the courier drops off.
 - **Day:** open the shutter and tap _Jaga Warung_. Drag what each customer asks for into the kresek, then give exact change (or use QRIS, or write it in the debt book).
 - **Evening:** close up, walk the village, chat with residents, take side jobs, go fishing, eat and rest.
@@ -47,7 +47,7 @@ Saves stay on the device. Copy your _Kode Warung_ in _Pengaturan_ to back up a w
 
 | Action                                                  | Mobile                                                  | Desktop                                          |
 | ------------------------------------------------------- | ------------------------------------------------------- | ------------------------------------------------ |
-| Move                                                    | Virtual joystick (bottom-left)                          | `W` `A` `S` `D` / arrow keys                     |
+| Move                                                    | Joystick: press anywhere bottom-left                    | `W` `A` `S` `D` / arrow keys                     |
 | Interact (talk, pet Belang, sweep, Jaga Warung, sleep…) | Context button (bottom-right)                           | `E`                                              |
 | Eat or drink from the shelf                             | Bowl button under the money                             | —                                                |
 | Get up from a rest on the bale-bale                     | _Bangun_ button                                         | `Esc`                                            |

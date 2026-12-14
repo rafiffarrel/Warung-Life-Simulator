@@ -2,7 +2,7 @@ import { useEffect, useState, type JSX } from 'react';
 import { UI } from '../../config/game';
 import { t } from '../../i18n';
 import type { SimEvent } from '../../sim/events';
-import { simEvents } from '../../store/gameStore';
+import { simEvents, useGameStore } from '../../store/gameStore';
 import { formatToastVars } from '../format';
 
 type ToastEvent = Extract<SimEvent, { type: 'toast' }>;
@@ -22,11 +22,23 @@ const TONE_CLASS: Record<ToastEvent['tone'], string> = {
 };
 
 /**
- * Short messages from the sim, stacked top-centre, each fading after a few seconds.
- * A message that is already showing is moved to the bottom with a count instead of stacking.
+ * While walking about, toasts stack just above the thumb controls, clear of the money and of
+ * Pak Darmo in the middle (on short screens, between the two thumbs); at the counter or in an
+ * activity they sit under the top HUD instead.
+ */
+const PLACE = {
+  roaming:
+    'bottom-[calc(max(1.5rem,env(safe-area-inset-bottom))+8.75rem)] [@media(max-height:420px)]:bottom-[max(1.5rem,env(safe-area-inset-bottom))]',
+  busy: 'top-[max(11.5rem,calc(env(safe-area-inset-top)+10.75rem))]',
+} as const;
+
+/**
+ * Short messages from the sim, each fading after a few seconds.
+ * A message that is already showing is moved to the end with a count instead of stacking.
  */
 export function Toasts(): JSX.Element {
   const [toasts, setToasts] = useState<readonly ShownToast[]>([]);
+  const roaming = useGameStore((s) => s.sim.player.activity === 'free');
 
   useEffect(() => {
     let nextId = 0;
@@ -55,14 +67,14 @@ export function Toasts(): JSX.Element {
 
   return (
     <div
-      className="pointer-events-none absolute inset-x-0 top-20 flex flex-col items-center gap-2 px-4"
+      className={`pointer-events-none absolute inset-x-0 ${roaming ? PLACE.roaming : PLACE.busy} flex select-none flex-col items-center gap-2 px-4`}
       role="status"
       aria-live="polite"
     >
       {toasts.map(({ id, text, tone, count }) => (
         <p
           key={id}
-          className={`max-w-sm rounded-2xl px-4 py-2 text-center text-sm font-semibold shadow-lg motion-safe:animate-toast-in ${TONE_CLASS[tone]}`}
+          className={`max-w-[min(24rem,100%)] rounded-2xl px-4 py-2 text-center text-sm font-semibold shadow-lg motion-safe:animate-toast-in ${TONE_CLASS[tone]}`}
         >
           {text}
           {count > 1 && <span className="ml-1.5 font-extrabold">×{count}</span>}

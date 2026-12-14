@@ -73,20 +73,30 @@ describe('Joystick', () => {
     expect(screen.queryByRole('group')).toBeNull();
   });
 
-  it('turns a drag into movement and stops on release', () => {
+  it('puts the stick under the thumb, turns a drag into movement and stops on release', () => {
     vi.stubGlobal('matchMedia', (query: string) => ({ matches: query === '(pointer: coarse)' }));
     render(<Joystick />);
-    const stick = screen.getByRole('group', { name: id.controls.joystick });
+    const zone = screen.getByRole('group', { name: id.controls.joystick });
     const r = INPUT.joystickRadius;
-    stick.getBoundingClientRect = () => new DOMRect(0, 0, r * 2, r * 2);
-    stick.setPointerCapture = vi.fn();
-    fireEvent.pointerDown(stick, { pointerId: 1, clientX: r, clientY: r });
-    fireEvent.pointerMove(stick, { pointerId: 1, clientX: r * 2, clientY: r });
-    expect(inputState.joystick.x).toBeCloseTo(1);
-    fireEvent.pointerMove(stick, { pointerId: 2, clientX: r, clientY: 0 });
-    expect(inputState.joystick.z).toBe(0);
-    fireEvent.pointerUp(stick, { pointerId: 1 });
+    zone.getBoundingClientRect = () => new DOMRect(0, 300, 200, 300);
+    zone.setPointerCapture = vi.fn();
+    // A press far from the resting stick starts a stick right there, without moving yet.
+    fireEvent.pointerDown(zone, { pointerId: 1, clientX: 150, clientY: 500 });
     expect(inputState.joystick).toEqual({ x: 0, z: 0 });
+    const stick = zone.firstElementChild as HTMLElement;
+    expect(stick.style.left).toBe(`${150 - r}px`);
+    expect(stick.style.top).toBe(`${200 - r}px`);
+    fireEvent.pointerMove(zone, { pointerId: 1, clientX: 150 + r, clientY: 500 });
+    expect(inputState.joystick.x).toBeCloseTo(1);
+    // A second finger neither moves nor restarts the stick.
+    fireEvent.pointerDown(zone, { pointerId: 2, clientX: 10, clientY: 310 });
+    fireEvent.pointerMove(zone, { pointerId: 2, clientX: 150, clientY: 300 });
+    expect(inputState.joystick.x).toBeCloseTo(1);
+    fireEvent.pointerUp(zone, { pointerId: 2 });
+    expect(inputState.joystick.x).toBeCloseTo(1);
+    fireEvent.pointerUp(zone, { pointerId: 1 });
+    expect(inputState.joystick).toEqual({ x: 0, z: 0 });
+    expect(stick.style.left).toBe('');
   });
 });
 

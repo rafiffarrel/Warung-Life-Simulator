@@ -51,6 +51,23 @@ The only items still reported off-screen are the category chips in _Belanja_. Th
 - **Narrow phones.** Below 400 px the reputation and shop chips stack and the needs bars narrow; below 360 px the HUD's side padding shrinks. The HUD now fits 360 px and 320 px screens.
 - **No sideways shift.** The game view clips instead of hiding overflow, so a focused button near the edge can no longer scroll the whole game sideways.
 
+## Thumb and HUD pass (after release)
+
+A player reported that the thumb on the joystick sat over the guide card and that movement felt rough. The HUD was measured on five phone screens with the browser bars taken off: 375 × 548 (iPhone SE in Safari), 360 × 660, 390 × 664, 412 × 780 and 740 × 340 (a phone held sideways).
+
+| Found                                                                                                                             | Fix                                                                                                                                                            |
+| --------------------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| The guide card ran into the joystick on the SE and sideways, and on every phone it covered Pak Darmo in the middle of the screen. | The card folds to a pill while he walks and whenever it is folded by hand; it starts folded on screens up to 600 px tall, and the open card stays left of him. |
+| The thumb had to land inside a fixed 112 px stick.                                                                                | A press anywhere in the lower-left area starts the stick under the thumb. The area lies below the HUD, and the guide's text lets touches through to it.        |
+| Toasts covered the money and the level chip.                                                                                      | While walking they sit above the thumb controls (between the thumbs on short screens); at the counter, under the top HUD.                                      |
+| Sideways, the HUD's left column was taller than the screen.                                                                       | On screens up to 420 px tall the date and money share a row.                                                                                                   |
+| Customers, residents and the cat surged ten times a second, chasing each new sim position.                                        | They glide at an even pace between the last two positions, one tick behind the sim.                                                                            |
+| A long press on HUD text could select it or open the iOS callout.                                                                 | The HUD is not selectable and has no touch callout.                                                                                                            |
+
+All five screens now pass: walking works from where a thumb rests, the guide folds while walking and opens again once Pak Darmo stops, nothing overlaps the stick or covers him, and the console stays clean.
+
+Script time while walking is small: about 10 % of the main thread with the CPU slowed 4×. On a phone, rough movement most likely comes from the GPU, which the sandbox can't measure. As a safety net, the render resolution now adapts: when the frame rate sags, drei's `PerformanceMonitor` lowers the pixel ratio within the graphics preset, and raises it again once frames come easily (D-151).
+
 ## How to measure again
 
 - **Live counters:** press `` ` `` in a dev build, or open the production site with `?debug`. The overlay shows fps, frame time, draw calls against the 150 budget, triangles and geometries, and marks a value that is over its limit.

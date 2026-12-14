@@ -20,6 +20,11 @@ canvas {
   touch-action: none;
 }
 
+/* A long press on the HUD shouldn't select its text or pop up the iOS callout mid-game. */
+.select-none {
+  -webkit-touch-callout: none;
+}
+
 /* Cuts off whatever pokes past the screen without making it scrollable, so a focused
    button near the edge can never slide the whole game sideways (hidden where clip is unknown). */
 .screen-clip {
